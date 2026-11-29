@@ -104,6 +104,16 @@ prepare({ line(types.QuestTitle, "Wolf Hunt"), line(types.QuestObjective, "Wolve
     line(types.QuestTitle, "Pelts"), line(types.QuestObjective, "Pelts: 3/5") },
     { { questID = 100, title = "Wolf Hunt" }, { questID = 200, title = "Pelts" } })
 equal(text(), "2/8  ·  3/5", "Skip party progress and resume at the next quest")
+function UnitName(unit) return unit == "player" and "Me" or nil end
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Me"), line(types.QuestObjective, "Wolves: 2/8"),
+    line(types.QuestPlayer, "Friend-OtherRealm"), line(types.QuestObjective, "Wolves: 5/8") })
+equal(text(), "2/8", "In a group your own section counts, party members' does not")
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Friend"), line(types.QuestObjective, "Wolves: 5/8"),
+    line(types.QuestPlayer, "Me"), line(types.QuestObjective, "Wolves: 2/8") })
+equal(text(), "2/8", "Your own section counts wherever it is listed")
+UnitName = nil
 prepare(quest("Wolf Hunt", "Speak to the scout"), nil,
     { [100] = { { text = "Speak to the scout", finished = false } } })
 equal(text(), "Quest objective", "Confirmed unfinished non-numeric objective")

@@ -75,6 +75,19 @@ local function hasCounter(text)
     return text and (text:find("%d+%s*/%s*%d+") or text:find("%d+%s*%%"))
 end
 
+-- In a group the tooltip lists each player's progress under their name, your
+-- own included. Only your own section counts.
+local function playerName()
+    if type(UnitName) ~= "function" then return nil end
+    local ok, name = pcall(UnitName, "player")
+    if ok then return plain(name) end
+end
+
+local function isPlayerLine(text, name)
+    return text ~= nil and name ~= nil and name ~= ""
+        and (text == name or text:sub(1, #name + 1) == name .. "-")
+end
+
 -- A text-only client needs an exact match with our own objective text. Yellow
 -- text alone, party members' counters and threat percentages are not evidence.
 local function ownObjective(questID, text)
@@ -105,6 +118,7 @@ function SQOL.QuestRadar_GetProgressText(unit)
     local titleType, objectiveType, playerType = types.QuestTitle, types.QuestObjective, types.QuestPlayer
     local questID, partySection
     local labels, seen, count = {}, {}, 0
+    local myName = playerName()
     for _, line in ipairs(lines) do
         local lineType = field(line, "type")
         local text = plain(field(line, "leftText"))
@@ -112,7 +126,7 @@ function SQOL.QuestRadar_GetProgressText(unit)
         if (titleType and lineType == titleType) or (text and untyped and titles[text]) then
             questID, partySection = titles[text], false
         elseif playerType and lineType == playerType then
-            partySection = true
+            partySection = not isPlayerLine(text, myName)
         elseif questID and not partySection and text and text ~= "" then
             local typedObjective = objectiveType and lineType == objectiveType
             local completed, completionReadable = field(line, "completed")
