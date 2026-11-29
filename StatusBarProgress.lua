@@ -54,11 +54,12 @@ local function Apply(bar, text)
     local remaining = 100 * (1 - SQOL.clamp01(value / total))
     suffix = suffix .. " · " .. string.format(L["%.1f%% left"], remaining)
     if not state.isReputation and not SQOL.IsClassic and GetXPExhaustion then
-        -- Rested XP in the blue of Blizzard's rested bar, as a share of this level.
+        -- Rested XP, as a share of this level. White like the rest: blue text
+        -- is hard to read on the blue rested bar.
         local rested = GetXPExhaustion()
         if IsReadable(rested) and type(rested) == "number" and rested > 0 then
-            suffix = suffix .. " · |cff66b3ff" .. string.format(L["Rested %d (%.0f%%)"],
-                math.floor(rested), 100 * rested / total) .. "|cffffffff"
+            suffix = suffix .. " · " .. string.format(L["Rested %d (%.0f%%)"],
+                math.floor(rested), 100 * rested / total)
         end
     end
     if state.isReputation then
