@@ -9,6 +9,7 @@
 
 ### Changed
 
+- **Player name** — in WoW Forever, your name sits in the middle of the name box on the player frame instead of a little below it.
 - **Colored XP/reputation numbers** — the XP bar now also shows the percentage left, like the reputation bar, and your rested XP in blue with its share of the level (`XP: 4122/11400 · 63.8% left · Rested 5700 (50%)`). Rested XP is Retail and WoW Forever only.
 
 ## [1.9.0] - 2026-11-14

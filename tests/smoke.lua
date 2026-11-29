@@ -361,6 +361,23 @@ assert(not repBar.OverlayFrame.Text:IsShown(), 'Disabling the option restores Bl
 sqol.IsForever = false
 C_Reputation, StatusTrackingBarInfo, StatusTrackingBarManager = nil, nil, nil
 
+-- WoW Forever: the player name is lifted 2 px from Blizzard's anchor, once.
+local nameAnchor = { 'CENTER', 'main', 'TOPLEFT', 149, -37 }
+PlayerName = widget()
+function PlayerName:GetPoint() return table.unpack(nameAnchor) end
+function PlayerName:SetPoint(...) nameAnchor = { ... } end
+sqol.LiftPlayerName()
+assert(nameAnchor[5] == -37, 'Retail keeps the name where Blizzard puts it')
+sqol.IsForever = true
+sqol.LiftPlayerName()
+assert(nameAnchor[5] == -35 and nameAnchor[4] == 149 and nameAnchor[2] == 'main')
+sqol.LiftPlayerName()
+assert(nameAnchor[5] == -35, 'Lifting twice does not stack')
+nameAnchor = { 'CENTER', 'main', 'TOPLEFT', 149, -37 } -- Blizzard re-anchors
+sqol.LiftPlayerName()
+assert(nameAnchor[5] == -35)
+sqol.IsForever = false
+PlayerName = nil
 
 -- Quest tracker: only the current count is colored, also on finished lines.
 local function trackerLine(text) local line = { Text = widget() } line.Text:SetText(text) return line end

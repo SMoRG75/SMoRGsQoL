@@ -339,3 +339,39 @@ function SQOL.TryEnsurePlayerFrameIlvlUI(retries)
     end)
 end
 
+------------------------------------------------------------
+-- WoW Forever: Blizzard centers PlayerName a little below the middle of the
+-- name box. Lift it each time Blizzard anchors it (login, vehicles...).
+------------------------------------------------------------
+local PLAYER_NAME_LIFT = 2
+local liftedY
+local liftAfterCombat = false
+
+function SQOL.LiftPlayerName()
+    local name = rawget(_G, "PlayerName")
+    if not SQOL.IsForever or not name or not name.GetPoint then return end
+    if InCombatLockdown and InCombatLockdown() then
+        liftAfterCombat = true
+        return
+    end
+    liftAfterCombat = false
+    local point, relativeTo, relativePoint, x, y = name:GetPoint(1)
+    -- Blizzard re-anchors with its own offset; skip one we already lifted.
+    if not point or type(y) ~= "number" or y == liftedY then return end
+    liftedY = y + PLAYER_NAME_LIFT
+    name:SetPoint(point, relativeTo, relativePoint, x, liftedY)
+end
+
+local nameEvents = CreateFrame("Frame")
+nameEvents:RegisterEvent("PLAYER_LOGIN")
+nameEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
+nameEvents:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_LOGIN" then
+        if type(rawget(_G, "PlayerFrame_UpdatePlayerNameTextAnchor")) == "function" then
+            hooksecurefunc("PlayerFrame_UpdatePlayerNameTextAnchor", SQOL.LiftPlayerName)
+        end
+        SQOL.LiftPlayerName()
+    elseif liftAfterCombat then
+        SQOL.LiftPlayerName()
+    end
+end)
