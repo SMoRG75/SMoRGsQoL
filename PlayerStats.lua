@@ -340,26 +340,42 @@ function SQOL.TryEnsurePlayerFrameIlvlUI(retries)
 end
 
 ------------------------------------------------------------
--- WoW Forever: Blizzard centers PlayerName a little below the middle of the
--- name box. Lift it each time Blizzard anchors it (login, vehicles...).
+-- WoW Forever: Blizzard centers the player, target and focus names a little
+-- below the middle of their name boxes. Lift them each time Blizzard anchors
+-- them: the player name at login, vehicles..., the others once at load.
 ------------------------------------------------------------
-local PLAYER_NAME_LIFT = 2
-local liftedY
+local NAME_LIFT = 2
+local liftedY = {}
 local liftAfterCombat = false
 
-function SQOL.LiftPlayerName()
-    local name = rawget(_G, "PlayerName")
-    if not SQOL.IsForever or not name or not name.GetPoint then return end
+local function SQOL_UnitFrameNames()
+    local names = { rawget(_G, "PlayerName") }
+    for _, frameName in ipairs({ "TargetFrame", "FocusFrame" }) do
+        local frame = rawget(_G, frameName)
+        local content = frame and frame.TargetFrameContent
+        local main = content and content.TargetFrameContentMain
+        if main and main.Name then names[#names + 1] = main.Name end
+    end
+    return names
+end
+
+function SQOL.LiftUnitFrameNames()
+    if not SQOL.IsForever then return end
     if InCombatLockdown and InCombatLockdown() then
         liftAfterCombat = true
         return
     end
     liftAfterCombat = false
-    local point, relativeTo, relativePoint, x, y = name:GetPoint(1)
-    -- Blizzard re-anchors with its own offset; skip one we already lifted.
-    if not point or type(y) ~= "number" or y == liftedY then return end
-    liftedY = y + PLAYER_NAME_LIFT
-    name:SetPoint(point, relativeTo, relativePoint, x, liftedY)
+    for _, name in ipairs(SQOL_UnitFrameNames()) do
+        if name.GetPoint then
+            local point, relativeTo, relativePoint, x, y = name:GetPoint(1)
+            -- Blizzard re-anchors with its own offset; skip one we already lifted.
+            if point and type(y) == "number" and y ~= liftedY[name] then
+                liftedY[name] = y + NAME_LIFT
+                name:SetPoint(point, relativeTo, relativePoint, x, liftedY[name])
+            end
+        end
+    end
 end
 
 local nameEvents = CreateFrame("Frame")
@@ -368,10 +384,10 @@ nameEvents:RegisterEvent("PLAYER_REGEN_ENABLED")
 nameEvents:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         if type(rawget(_G, "PlayerFrame_UpdatePlayerNameTextAnchor")) == "function" then
-            hooksecurefunc("PlayerFrame_UpdatePlayerNameTextAnchor", SQOL.LiftPlayerName)
+            hooksecurefunc("PlayerFrame_UpdatePlayerNameTextAnchor", SQOL.LiftUnitFrameNames)
         end
-        SQOL.LiftPlayerName()
+        SQOL.LiftUnitFrameNames()
     elseif liftAfterCombat then
-        SQOL.LiftPlayerName()
+        SQOL.LiftUnitFrameNames()
     end
 end)

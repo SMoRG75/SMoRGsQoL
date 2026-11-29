@@ -361,23 +361,34 @@ assert(not repBar.OverlayFrame.Text:IsShown(), 'Disabling the option restores Bl
 sqol.IsForever = false
 C_Reputation, StatusTrackingBarInfo, StatusTrackingBarManager = nil, nil, nil
 
--- WoW Forever: the player name is lifted 2 px from Blizzard's anchor, once.
-local nameAnchor = { 'CENTER', 'main', 'TOPLEFT', 149, -37 }
-PlayerName = widget()
-function PlayerName:GetPoint() return table.unpack(nameAnchor) end
-function PlayerName:SetPoint(...) nameAnchor = { ... } end
-sqol.LiftPlayerName()
-assert(nameAnchor[5] == -37, 'Retail keeps the name where Blizzard puts it')
+-- WoW Forever: unit frame names are lifted 2 px from Blizzard's anchor, once.
+local function nameText(y)
+    local text = widget()
+    text.anchor = { 'TOPLEFT', 'box', 'TOPRIGHT', 10, y }
+    function text:GetPoint() return table.unpack(self.anchor) end
+    function text:SetPoint(...) self.anchor = { ... } end
+    return text
+end
+PlayerName = nameText(-37)
+local targetName = nameText(-4)
+TargetFrame = { TargetFrameContent = { TargetFrameContentMain = { Name = targetName } } }
+sqol.LiftUnitFrameNames()
+assert(PlayerName.anchor[5] == -37 and targetName.anchor[5] == -4, 'Retail keeps the names where Blizzard puts them')
 sqol.IsForever = true
-sqol.LiftPlayerName()
-assert(nameAnchor[5] == -35 and nameAnchor[4] == 149 and nameAnchor[2] == 'main')
-sqol.LiftPlayerName()
-assert(nameAnchor[5] == -35, 'Lifting twice does not stack')
-nameAnchor = { 'CENTER', 'main', 'TOPLEFT', 149, -37 } -- Blizzard re-anchors
-sqol.LiftPlayerName()
-assert(nameAnchor[5] == -35)
+function InCombatLockdown() return true end
+sqol.LiftUnitFrameNames()
+assert(PlayerName.anchor[5] == -37, 'Nothing moves in combat')
+function InCombatLockdown() return false end
+sqol.LiftUnitFrameNames()
+assert(PlayerName.anchor[5] == -35 and PlayerName.anchor[4] == 10 and PlayerName.anchor[2] == 'box')
+assert(targetName.anchor[5] == -2, 'The target name is lifted too')
+sqol.LiftUnitFrameNames()
+assert(PlayerName.anchor[5] == -35 and targetName.anchor[5] == -2, 'Lifting twice does not stack')
+PlayerName.anchor[5] = -37 -- Blizzard re-anchors the player name
+sqol.LiftUnitFrameNames()
+assert(PlayerName.anchor[5] == -35 and targetName.anchor[5] == -2)
 sqol.IsForever = false
-PlayerName = nil
+PlayerName, TargetFrame = nil, nil
 
 -- Quest tracker: only the current count is colored, also on finished lines.
 local function trackerLine(text) local line = { Text = widget() } line.Text:SetText(text) return line end
@@ -1428,9 +1439,6 @@ SendChatMessage = nil
 sqol.IsForever = false
 GetTime = realTime
 IsInInstance, UnitIsPlayer, UnitIsUnit, UnitName, InCombatLockdown = nil, nil, nil, nil, nil
-
-for _, message in ipairs(messages) do io.write(message, '\n') end
-io.write('PASS: TOC loading, login, commands, independent options, events, deferred callbacks, Wowhead links, reset\n')
 -- Equip upgrades: armor and weapons that land in your bags and beat what you
 -- wear are offered in a Yes/No window (Retail and WoW Forever).
 local clock, upgradeCombat, equipCalls = 1000, false, {}
@@ -1622,3 +1630,6 @@ C_Item, ItemLocation, C_Container, C_PlayerInfo = itemAPI, nil, nil, nil
 GetInventoryItemLink, UnitLevel, CanDualWield, InCombatLockdown = nil, nil, nil, nil
 GetTime = realTime
 pending = {}
+
+for _, message in ipairs(messages) do io.write(message, '\n') end
+io.write('PASS: TOC loading, login, commands, independent options, events, deferred callbacks, Wowhead links, reset\n')
