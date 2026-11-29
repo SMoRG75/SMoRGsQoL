@@ -60,6 +60,7 @@ L["+%d Rep — %s"] = "+%d Ruf — %s"
 L["+%d %s (%d/%d)"] = "+%d %s (%d/%d)"
 L["+%d %s (%d)"] = "+%d %s (%d)"
 L["%.1f%% left"] = "noch %.1f%%"
+L["Rested %d (%.0f%%)"] = "Erholt %d (%.0f%%)"
 L["ON"] = "AN"
 L["OFF"] = "AUS"
 
@@ -137,7 +138,7 @@ L["Show movement speed on the player frame, independently of item level."] = "Ze
 
 L["Reputation & XP"] = "Ruf & EP"
 L["Color XP/reputation numbers"] = "EP-/Rufzahlen einfärben"
-L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. Reputation also shows its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Färbt die aktuelle EP-/Rufzahl ein (rot → gelb → grün), mit umrandetem Text, und zeigt nach dem Gesamtwert den verbleibenden Prozentsatz. Beim Ruf wird zusätzlich der aktuelle Rang angezeigt. Beschriftungen und Maximalwerte bleiben weiß, die Leistenfarben bleiben unverändert. Unabhängig von den Farben des Questfortschritts."
+L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. XP also shows your rested XP (Retail and WoW Forever), and reputation its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Färbt die aktuelle EP-/Rufzahl ein (rot → gelb → grün), mit umrandetem Text, und zeigt nach dem Gesamtwert den verbleibenden Prozentsatz. Bei EP wird zusätzlich die erholte EP angezeigt (Retail und WoW Forever), beim Ruf der aktuelle Rang. Beschriftungen und Maximalwerte bleiben weiß, die Leistenfarben bleiben unverändert. Unabhängig von den Farben des Questfortschritts."
 L["Auto-watch reputation gains"] = "Ruf automatisch beobachten"
 L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] = "Wenn sich dein Ruf bei einer Fraktion ändert, wird automatisch diese Fraktion beobachtet."
 L["Floating reputation gains"] = "Schwebende Rufgewinne"

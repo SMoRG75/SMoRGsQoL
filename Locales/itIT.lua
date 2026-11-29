@@ -60,6 +60,7 @@ L["+%d Rep — %s"] = "+%d rep. — %s"
 L["+%d %s (%d/%d)"] = "+%d %s (%d/%d)"
 L["+%d %s (%d)"] = "+%d %s (%d)"
 L["%.1f%% left"] = "%.1f%% mancanti"
+L["Rested %d (%.0f%%)"] = "Riposato %d (%.0f%%)"
 L["ON"] = "ATTIVO"
 L["OFF"] = "DISATTIVO"
 
@@ -137,7 +138,7 @@ L["Show movement speed on the player frame, independently of item level."] = "Mo
 
 L["Reputation & XP"] = "Reputazione e PE"
 L["Color XP/reputation numbers"] = "Numeri di PE/reputazione colorati"
-L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. Reputation also shows its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colora il valore attuale di PE/reputazione (rosso → giallo → verde), con testo contornato, e mostra la percentuale mancante dopo il totale. La reputazione mostra anche il grado attuale. Le etichette e i valori massimi restano bianchi e i colori delle barre non cambiano. Indipendente dai colori dei progressi delle missioni."
+L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. XP also shows your rested XP (Retail and WoW Forever), and reputation its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colora il valore attuale di PE/reputazione (rosso → giallo → verde), con testo contornato, e mostra la percentuale mancante dopo il totale. I PE mostrano anche i PE di riposo (Retail e WoW Forever), e la reputazione il grado attuale. Le etichette e i valori massimi restano bianchi e i colori delle barre non cambiano. Indipendente dai colori dei progressi delle missioni."
 L["Auto-watch reputation gains"] = "Monitora automaticamente la reputazione"
 L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] = "Quando la tua reputazione con una fazione cambia, quella fazione diventa automaticamente quella monitorata."
 L["Floating reputation gains"] = "Guadagni di reputazione fluttuanti"

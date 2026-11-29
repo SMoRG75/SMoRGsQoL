@@ -329,6 +329,18 @@ local function plainXP() return xpBar.OverlayFrame.Text.text:gsub('|c%x%x%x%x%x%
 assert(plainXP() == 'XP 4995 / 6000 · 16.8% left', 'XP shows the percentage left, without a standing')
 xpBar:SetBarText('XP: 4122/11400')
 assert(plainXP() == 'XP: 4122/11400 · 63.8% left')
+-- Rested XP follows, as a share of this level; nothing when there is none.
+GetXPExhaustion = function() return 5700 end
+sqol.RefreshStatusBarProgress()
+assert(plainXP() == 'XP: 4122/11400 · 63.8% left · Rested 5700 (50%)', plainXP())
+sqol.IsClassic = true
+sqol.RefreshStatusBarProgress()
+assert(plainXP() == 'XP: 4122/11400 · 63.8% left', 'No rested XP on Classic')
+sqol.IsClassic = false
+GetXPExhaustion = function() return nil end
+sqol.RefreshStatusBarProgress()
+assert(plainXP() == 'XP: 4122/11400 · 63.8% left')
+GetXPExhaustion = nil
 watched.reaction = 6
 repBar:SetBarText('Avengers of Hyjal 0 / 12000')
 assert(plainRep() == 'Avengers of Hyjal 0 / 12000 · 100.0% left · Honored')

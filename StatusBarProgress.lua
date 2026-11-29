@@ -53,6 +53,14 @@ local function Apply(bar, text)
     if not value or not total or total <= 0 then return end
     local remaining = 100 * (1 - SQOL.clamp01(value / total))
     suffix = suffix .. " · " .. string.format(L["%.1f%% left"], remaining)
+    if not state.isReputation and not SQOL.IsClassic and GetXPExhaustion then
+        -- Rested XP in the blue of Blizzard's rested bar, as a share of this level.
+        local rested = GetXPExhaustion()
+        if IsReadable(rested) and type(rested) == "number" and rested > 0 then
+            suffix = suffix .. " · |cff66b3ff" .. string.format(L["Rested %d (%.0f%%)"],
+                math.floor(rested), 100 * rested / total) .. "|cffffffff"
+        end
+    end
     if state.isReputation then
         local status = GetReputationStatus()
         if type(status) == "string" and status ~= "" then
@@ -120,6 +128,8 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("ADDON_LOADED")
+-- Blizzard does not rewrite the XP text when rested XP changes.
+events:RegisterEvent("UPDATE_EXHAUSTION")
 events:SetScript("OnEvent", function()
     SQOL.RefreshStatusBarProgress()
 end)

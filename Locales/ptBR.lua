@@ -60,6 +60,7 @@ L["+%d Rep — %s"] = "+%d rep. — %s"
 L["+%d %s (%d/%d)"] = "+%d %s (%d/%d)"
 L["+%d %s (%d)"] = "+%d %s (%d)"
 L["%.1f%% left"] = "faltam %.1f%%"
+L["Rested %d (%.0f%%)"] = "Descansado %d (%.0f%%)"
 L["ON"] = "LIGADO"
 L["OFF"] = "DESLIGADO"
 
@@ -137,7 +138,7 @@ L["Show movement speed on the player frame, independently of item level."] = "Mo
 
 L["Reputation & XP"] = "Reputação e EXP"
 L["Color XP/reputation numbers"] = "Números de EXP/reputação coloridos"
-L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. Reputation also shows its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colore o número atual de EXP/reputação (vermelho → amarelo → verde), com texto contornado, e mostra a porcentagem restante depois do total. A reputação também mostra o nível atual. Os rótulos e os valores máximos continuam brancos e as cores das barras não mudam. Independente das cores do progresso de missões."
+L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. XP also shows your rested XP (Retail and WoW Forever), and reputation its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colore o número atual de EXP/reputação (vermelho → amarelo → verde), com texto contornado, e mostra a porcentagem restante depois do total. A EXP também mostra sua EXP descansada (Retail e WoW Forever), e a reputação o nível atual. Os rótulos e os valores máximos continuam brancos e as cores das barras não mudam. Independente das cores do progresso de missões."
 L["Auto-watch reputation gains"] = "Acompanhar reputação automaticamente"
 L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] = "Quando sua reputação com uma facção muda, essa facção passa a ser a acompanhada."
 L["Floating reputation gains"] = "Ganhos de reputação flutuantes"

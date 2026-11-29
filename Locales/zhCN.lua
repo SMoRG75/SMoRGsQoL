@@ -60,6 +60,7 @@ L["+%d Rep — %s"] = "声望 +%d — %s"
 L["+%d %s (%d/%d)"] = "+%d %s (%d/%d)"
 L["+%d %s (%d)"] = "+%d %s (%d)"
 L["%.1f%% left"] = "剩余 %.1f%%"
+L["Rested %d (%.0f%%)"] = "休息 %d (%.0f%%)"
 L["ON"] = "开启"
 L["OFF"] = "关闭"
 
@@ -137,7 +138,7 @@ L["Show movement speed on the player frame, independently of item level."] = "�
 
 L["Reputation & XP"] = "声望与经验值"
 L["Color XP/reputation numbers"] = "经验值/声望数值着色"
-L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. Reputation also shows its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "为当前经验值/声望数值着色并加描边（红 → 黄 → 绿），并在总值后显示剩余百分比。声望还会显示当前声望等级。标签和最大值保持白色，进度条颜色不变。与任务进度着色分开设置。"
+L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. XP also shows your rested XP (Retail and WoW Forever), and reputation its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "为当前经验值/声望数值着色并加描边（红 → 黄 → 绿），并在总值后显示剩余百分比。经验值还会显示休息经验（正式服和 WoW Forever），声望还会显示当前声望等级。标签和最大值保持白色，进度条颜色不变。与任务进度着色分开设置。"
 L["Auto-watch reputation gains"] = "自动监视声望变化"
 L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] = "某个阵营的声望变化时，自动将其设为监视的声望。"
 L["Floating reputation gains"] = "浮动声望提示"

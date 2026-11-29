@@ -60,6 +60,7 @@ L["+%d Rep — %s"] = "+%d rép. — %s"
 L["+%d %s (%d/%d)"] = "+%d %s (%d/%d)"
 L["+%d %s (%d)"] = "+%d %s (%d)"
 L["%.1f%% left"] = "%.1f%% restants"
+L["Rested %d (%.0f%%)"] = "Reposé %d (%.0f%%)"
 L["ON"] = "ACTIVÉ"
 L["OFF"] = "DÉSACTIVÉ"
 
@@ -137,7 +138,7 @@ L["Show movement speed on the player frame, independently of item level."] = "Af
 
 L["Reputation & XP"] = "Réputation et EXP"
 L["Color XP/reputation numbers"] = "Chiffres d'EXP/réputation en couleur"
-L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. Reputation also shows its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colore la valeur actuelle d'EXP/réputation (rouge → jaune → vert), avec un texte détouré, et affiche le pourcentage restant après le total. La réputation affiche aussi le rang actuel. Les libellés et les maximums restent blancs, les couleurs des barres ne changent pas. Indépendant des couleurs de progression des quêtes."
+L["Colorize the current XP/reputation number (red → yellow → green), with outlined text, and show the percentage remaining after the total. XP also shows your rested XP (Retail and WoW Forever), and reputation its current standing. Labels and maximum values stay white; bar colors stay unchanged. Independent of quest progress colors."] = "Colore la valeur actuelle d'EXP/réputation (rouge → jaune → vert), avec un texte détouré, et affiche le pourcentage restant après le total. L'EXP affiche aussi votre EXP de repos (Retail et WoW Forever), et la réputation le rang actuel. Les libellés et les maximums restent blancs, les couleurs des barres ne changent pas. Indépendant des couleurs de progression des quêtes."
 L["Auto-watch reputation gains"] = "Suivi automatique de la réputation"
 L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] = "Quand votre réputation auprès d'une faction change, cette faction devient automatiquement la faction suivie."
 L["Floating reputation gains"] = "Gains de réputation flottants"
