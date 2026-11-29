@@ -3,9 +3,12 @@ local _, SQOL = ...
 ------------------------------------------------------------
 -- Thank players who buff you (WoW Forever): when another player puts a
 -- helpful aura on you in the open world, send an emote line that thanks
--- them ("Me thx for the buff, Healbot!"). /say would be simpler, but out
--- in the world the game only lets a key press or click send it; emotes go
--- through from addon code.
+-- them ("Me thx for the buff, Healbot!").
+-- The game only lets a key press or click send chat, emotes included
+-- (sent straight from UNIT_AURA it is blocked as 'UNKNOWN()'). So the
+-- thanks waits for your next key press, one line per press, and is
+-- dropped if no key is pressed within a minute. Chat lockdown (boss
+-- fights, rated PvP) drops it too.
 -- 12.x gives addons no combat log, so the caster comes from the aura's
 -- sourceUnit in UNIT_AURA. Casters the client has no unit token for
 -- (not targeted, no nameplate, not in your group) can't be named and
@@ -13,9 +16,19 @@ local _, SQOL = ...
 -- /sqol dbg prints why a buff was not thanked.
 ------------------------------------------------------------
 local THANK_COOLDOWN = 300 -- seconds before the same player is thanked again
+local QUEUE_TIMEOUT = 60    -- seconds a thanks waits for a key press
 
 local thankedAt = {}
+local queue = {}            -- { name = "Healbot", at = GetTime() }, oldest first
 local eventFrame = CreateFrame("Frame")
+-- Shown only while a thanks waits. It lets every key through to the game
+-- and only borrows the key press to send the line.
+local keyFrame = CreateFrame("Frame", nil, UIParent)
+keyFrame:Hide()
+keyFrame:EnableKeyboard(true)
+if type(keyFrame.SetPropagateKeyboardInput) == "function" then
+    pcall(keyFrame.SetPropagateKeyboardInput, keyFrame, true)
+end
 
 -- Plain values only; nil is fine (a missing realm, for example).
 local function SQOL_Plain(value)
@@ -55,14 +68,41 @@ local function SQOL_PlayerName(unit)
     return name, name
 end
 
-local function SQOL_Thank(name)
+local function SQOL_ChatLocked()
+    local locked = C_ChatInfo and SQOL_Call(C_ChatInfo.InChatMessagingLockdown)
+    return locked == true
+end
+
+local function SQOL_Send(name)
     local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
     if type(send) ~= "function" then
         SQOL.dprint("BuffThanks -> No chat API in this client")
         return
     end
+    if SQOL_ChatLocked() then
+        SQOL.dprint("BuffThanks -> Chat is locked down, not thanking", name)
+        return
+    end
     local ok, err = pcall(send, string.format(SQOL.L["thx for the buff, %s!"], name), "EMOTE")
     SQOL.dprint("BuffThanks -> Emote to", name, ok and "sent" or tostring(err))
+end
+
+-- Runs inside a key press, the only time the game lets addons send chat.
+keyFrame:SetScript("OnKeyDown", function(self)
+    local now = GetTime()
+    while queue[1] and now - queue[1].at > QUEUE_TIMEOUT do
+        SQOL.dprint("BuffThanks -> No key pressed within a minute, dropped", queue[1].name)
+        table.remove(queue, 1)
+    end
+    local entry = table.remove(queue, 1)
+    if entry then SQOL_Send(entry.name) end
+    if not queue[1] then self:Hide() end
+end)
+
+local function SQOL_Thank(name)
+    queue[#queue + 1] = { name = name, at = GetTime() }
+    keyFrame:Show()
+    SQOL.dprint("BuffThanks -> Waiting for a key press to thank", name)
 end
 
 local function SQOL_OnAuraAdded(aura)
@@ -115,5 +155,7 @@ function SQOL.BuffThanks_OnOptionChanged()
     else
         eventFrame:UnregisterEvent("UNIT_AURA")
         SQOL.TableWipe(thankedAt)
+        SQOL.TableWipe(queue)
+        keyFrame:Hide()
     end
 end

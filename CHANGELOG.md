@@ -4,7 +4,7 @@
 
 ### Added
 
-- **Thank players who buff you** — in the open world, an emote line thanks another player who buffs you ("thx for the buff, Name!"). Never in combat, dungeons, raids, battlegrounds or other instances, and each player is thanked at most once every 5 minutes. Only players the game can name are thanked: your target, a group member or someone whose nameplate is shown. WoW Forever only. Toggle under **Group** or with `/sqol thank` (`ty`). Off by default.
+- **Thank players who buff you** — in the open world, an emote line thanks another player who buffs you ("thx for the buff, Name!"). The game only lets a key press send chat, so the line goes out on your next key press, such as when you walk on, and is dropped if you press no key within a minute. Never in combat, dungeons, raids, battlegrounds or other instances, and each player is thanked at most once every 5 minutes. Only players the game can name are thanked: your target, a group member or someone whose nameplate is shown. WoW Forever only. Toggle under **Group** or with `/sqol thank` (`ty`). Off by default.
 - **Move the floating text** — the **Move floating text** button in the options window, or `/sqol movetext` (`mt`), shows a bar where the floating reputation, skill and combat banter text starts. Drag it anywhere, then click **Okay** to lock it. Right-click the bar or type `/sqol movetext reset` to put the text back above your character. Retail and WoW Forever.
 
 ### Changed

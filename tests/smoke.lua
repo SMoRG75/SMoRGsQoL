@@ -1352,11 +1352,21 @@ function UnitName(unit) if casters[unit] then return casters[unit].name, casters
 C_ChatInfo = { SendChatMessage = function(text, chatType) emotes[#emotes + 1] = chatType .. ': ' .. text end }
 local realTime = GetTime
 GetTime = function() return now end
-local function buffed(source, helpful, full)
+local thanksKeys
+for _, frame in ipairs(frames) do
+    local onKey = frame.scripts.OnKeyDown
+    if onKey and debug.getinfo(onKey, 'S').source:find('BuffThanks', 1, true) then thanksKeys = frame end
+end
+assert(thanksKeys and thanksKeys.keyboard and not thanksKeys.shown, 'Buff thanks wait for a key press, hidden until needed')
+local function pressKey()
+    if thanksKeys.shown then thanksKeys.scripts.OnKeyDown(thanksKeys, 'W') end
+end
+local function buffed(source, helpful, full, noKey)
     pending = {}
     fire('UNIT_AURA', 'player', { isFullUpdate = full, addedAuras = { { name = 'Buff', isHelpful = helpful ~= false, sourceUnit = source } } })
     for _, fn in ipairs(pending) do fn() end
     pending = {}
+    if not noKey then pressKey() end
 end
 SlashCmdList.SQOL('thank')
 assert(not sqol.DB.ThankBuffs, 'Buff thanks are not offered outside WoW Forever')
@@ -1384,6 +1394,27 @@ function InCombatLockdown() return inCombat end
 buffed('party1')
 assert(#emotes == 3, 'Aura data is secret in combat, so nobody is thanked then')
 inCombat = false
+-- Chat is only sent inside a key press, one line per press.
+now = now + 301
+buffed('party1', nil, nil, true)
+buffed('nameplate2', nil, nil, true)
+assert(#emotes == 3 and thanksKeys.shown, 'Thanks wait for a key press')
+pressKey()
+assert(emotes[4] == 'EMOTE: thx for the buff, Healbot!' and thanksKeys.shown, 'One line per key press')
+pressKey()
+assert(emotes[5] == 'EMOTE: thx for the buff, Druid!' and not thanksKeys.shown, 'The key frame hides when the queue is empty')
+now = now + 301
+buffed('party1', nil, nil, true)
+now = now + 61
+pressKey()
+assert(#emotes == 5 and not thanksKeys.shown, 'Thanks without a key press within a minute are dropped')
+now = now + 301
+C_ChatInfo.InChatMessagingLockdown = function() return true end
+buffed('party1')
+assert(#emotes == 5, 'No thanks during chat lockdown')
+C_ChatInfo.InChatMessagingLockdown = nil
+emotes[4], emotes[5] = nil, nil
+now = now + 301
 -- Clients without C_ChatInfo.SendChatMessage use the global one.
 C_ChatInfo = nil
 function SendChatMessage(text, chatType) emotes[#emotes + 1] = chatType .. ': ' .. text end
