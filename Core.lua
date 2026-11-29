@@ -83,6 +83,9 @@ SQOL.defaults = {
 
     -- /thank players who buff you in the open world (WoW Forever).
     ThankBuffs = false,
+
+    -- Ask to equip armor and weapons that are upgrades (Retail and WoW Forever).
+    OfferUpgrades = false,
     ShowNameplateObjectives = false,
     SmartQuestRadar = false,
     MarkForeverQuests = false,

@@ -1431,3 +1431,194 @@ IsInInstance, UnitIsPlayer, UnitIsUnit, UnitName, InCombatLockdown = nil, nil, n
 
 for _, message in ipairs(messages) do io.write(message, '\n') end
 io.write('PASS: TOC loading, login, commands, independent options, events, deferred callbacks, Wowhead links, reset\n')
+-- Equip upgrades: armor and weapons that land in your bags and beat what you
+-- wear are offered in a Yes/No window (Retail and WoW Forever).
+local clock, upgradeCombat, equipCalls = 1000, false, {}
+local gear, bagSlots, worn, canUse, dualWield = {}, {}, {}, {}, false
+local function gearItem(id, fields)
+    fields.id, fields.link = id, '|cffffffff|Hitem:' .. id .. '::|h[' .. fields.name .. ']|h|r'
+    gear[id], gear[fields.link] = fields, fields
+    return fields
+end
+local guidCount = 0
+local function newGUID() guidCount = guidCount + 1 return 'Item-' .. guidCount end
+local kilt = gearItem(153, { name = 'Primitive Kilt', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 1, armor = 14 })
+local pants = gearItem(1366, { name = 'Ragged Leather Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 5, armor = 17 })
+local clothPants = gearItem(1000, { name = 'Silk Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 1, ilvl = 9, armor = 8 })
+local highPants = gearItem(1001, { name = 'Lofty Leggings', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 30, minLevel = 20, armor = 60 })
+local mailPants = gearItem(1002, { name = 'Chain Leggings', loc = 'INVTYPE_LEGS', class = 4, sub = 3, ilvl = 8, armor = 40 })
+local toughPants = gearItem(1003, { name = 'Tough Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 5, armor = 20 })
+local boePants = gearItem(1004, { name = 'Fancy Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 12, armor = 25, bind = 2 })
+local greatsword = gearItem(2000, { name = 'Greatsword', loc = 'INVTYPE_2HWEAPON', class = 2, sub = 8, ilvl = 5, dps = 5 })
+local bigSword = gearItem(2001, { name = 'Big Sword', loc = 'INVTYPE_2HWEAPON', class = 2, sub = 8, ilvl = 9, dps = 8 })
+local dagger = gearItem(2002, { name = 'Dagger', loc = 'INVTYPE_WEAPON', class = 2, sub = 15, ilvl = 12, dps = 6 })
+local shirt = gearItem(2003, { name = 'Shirt', loc = 'INVTYPE_BODY', class = 4, sub = 0, ilvl = 50 })
+local trinket = gearItem(2004, { name = 'Trinket', loc = 'INVTYPE_TRINKET', class = 4, sub = 0, ilvl = 50 })
+local itemAPI = C_Item
+C_Item = {
+    GetItemInfoInstant = function(item)
+        local data = gear[item]
+        if not data then return itemAPI.GetItemInfoInstant(item) end
+        return data.id, nil, nil, data.loc, 1, data.class, data.sub
+    end,
+    GetItemInfo = function(link)
+        local data = gear[link]
+        if not data then return nil end
+        return data.name, link, 1, data.ilvl, data.minLevel or 1, nil, nil, 1, data.loc, 1, 1, data.class, data.sub, data.bind or 1
+    end,
+    GetDetailedItemLevelInfo = function(link) return gear[link].ilvl end,
+    GetItemStats = function(link)
+        return { RESISTANCE0_NAME = gear[link].armor, ITEM_MOD_DAMAGE_PER_SECOND_SHORT = gear[link].dps }
+    end,
+    DoesItemExist = function(location)
+        if location.equip then return worn[location.equip] ~= nil end
+        return bagSlots[location.slot] ~= nil
+    end,
+    GetItemGUID = function(location)
+        local entry = location.equip and worn[location.equip] or bagSlots[location.slot]
+        return entry.guid
+    end,
+    EquipItemByName = function(link, slot) equipCalls[#equipCalls + 1] = { link = link, slot = slot } end,
+}
+ItemLocation = {
+    CreateFromBagAndSlot = function(_, bag, slot) return { bag = bag, slot = bag == 0 and slot or 99 } end,
+    CreateFromEquipmentSlot = function(_, slot) return { equip = slot } end,
+}
+C_Container = {
+    GetContainerNumSlots = function(bag) return bag == 0 and 8 or 0 end,
+    GetContainerItemID = function(bag, slot) return bag == 0 and bagSlots[slot] and bagSlots[slot].item.id or nil end,
+    GetContainerItemInfo = function(bag, slot)
+        local entry = bag == 0 and bagSlots[slot]
+        if not entry then return nil end
+        return { hyperlink = entry.item.link, itemID = entry.item.id, isBound = entry.bound == true, iconFileID = 133 }
+    end,
+}
+C_PlayerInfo = { CanUseItem = function(id) return canUse[id] ~= false end }
+function GetInventoryItemLink(_, slot) return worn[slot] and worn[slot].item.link end
+function UnitLevel() return 10 end
+function CanDualWield() return dualWield end
+function InCombatLockdown() return upgradeCombat end
+GetTime = function() return clock end
+local function wear(slot, item) worn[slot] = item and { item = item, guid = newGUID() } or nil end
+local function loot(slot, item, bound)
+    bagSlots[slot] = { item = item, guid = newGUID(), bound = bound }
+    fire('BAG_UPDATE_DELAYED')
+end
+local function flush()
+    local run = pending
+    pending = {}
+    for _, fn in ipairs(run) do fn() end
+end
+local function offered() return sqol.UpgradePrompt_Current() end
+wear(7, kilt)
+bagSlots[1] = { item = toughPants, guid = newGUID() } -- already in the bags before login
+assert(not sqol.DB.OfferUpgrades, 'Upgrade offers are off by default')
+sqol.IsClassic = true
+SlashCmdList.SQOL('upgrade')
+assert(not sqol.DB.OfferUpgrades, 'Upgrade offers are not offered in Classic')
+sqol.IsClassic = false
+SlashCmdList.SQOL('upgrade')
+assert(sqol.DB.OfferUpgrades)
+fire('BAG_UPDATE_DELAYED')
+assert(not offered(), 'Items already in the bags are not offered')
+clock = clock + 10
+loot(2, pants)
+local window = SQOL_UpgradePrompt
+assert(offered() and offered().link == pants.link and offered().slot == 7, 'A higher item level is an upgrade')
+assert(window:IsShown() and window.item.text == pants.link and window.reason.text == 'Item level 5 (you wear 1)')
+assert(window.bind.text == '', 'Soulbound items have no bind warning')
+window.yes.scripts.OnClick(window.yes)
+assert(equipCalls[1].link == pants.link and equipCalls[1].slot == 7, 'Yes equips the item in its slot')
+assert(not offered() and not window:IsShown())
+local keptGUID = bagSlots[2].guid
+wear(7, pants)
+worn[7].guid = keptGUID
+bagSlots[2] = { item = kilt, guid = 'Item-1' } -- the kilt came off with the GUID it had when worn
+fire('PLAYER_EQUIPMENT_CHANGED', 7)
+flush()
+fire('BAG_UPDATE_DELAYED')
+assert(not offered(), 'Gear you took off is not offered back')
+loot(3, kilt)
+assert(not offered(), 'A lower item level is not an upgrade')
+loot(3, clothPants)
+assert(not offered(), 'Armor never goes down an armor type')
+loot(3, highPants)
+assert(not offered(), 'Items above your level are not offered')
+canUse[mailPants.id] = false
+loot(3, mailPants)
+assert(not offered(), 'Armor your class cannot wear is not offered')
+loot(3, shirt); loot(4, trinket)
+assert(not offered(), 'Shirts and trinkets are left out')
+loot(3, toughPants)
+assert(offered() and window.reason.text == 'Armor 20 (you wear 17)', 'At the same item level, more armor wins')
+window.no.scripts.OnClick(window.no)
+assert(not offered() and not window:IsShown() and #equipCalls == 1, 'No closes the window without equipping')
+fire('BAG_UPDATE_DELAYED')
+flush()
+assert(not offered(), 'A declined item is not offered again')
+-- Combat: wait until it ends, and step aside when it starts.
+upgradeCombat = true
+loot(4, boePants)
+assert(not offered(), 'Nothing is offered in combat')
+upgradeCombat = false
+fire('PLAYER_REGEN_ENABLED')
+assert(offered() and offered().link == boePants.link, 'Offered when combat ends')
+assert(window.bind.text:find('soulbound', 1, true), 'Bind-on-equip items say so')
+upgradeCombat = true
+fire('PLAYER_REGEN_DISABLED')
+assert(not offered() and not window:IsShown(), 'The window hides when combat starts')
+upgradeCombat = false
+fire('PLAYER_REGEN_ENABLED')
+assert(offered() and offered().link == boePants.link, 'And comes back afterwards')
+bagSlots[4] = nil
+window.yes.scripts.OnClick(window.yes)
+assert(#equipCalls == 1, 'An item that left the bags is not equipped')
+flush()
+-- Weapons only replace weapons of the same kind.
+wear(16, greatsword)
+loot(5, dagger)
+assert(not offered(), 'A one-hander does not replace a two-hander')
+loot(5, bigSword)
+assert(offered() and offered().slot == 16, 'A better two-hander replaces a two-hander')
+window.no.scripts.OnClick(window.no)
+flush()
+wear(16, dagger)
+dualWield = true
+loot(6, gearItem(2005, { name = 'Knife', loc = 'INVTYPE_WEAPON', class = 2, sub = 15, ilvl = 3, dps = 2 }))
+assert(offered() and offered().slot == 17 and window.reason.text == 'Fills an empty slot', 'Dual wielders fill the off hand')
+window.no.scripts.OnClick(window.no)
+flush()
+-- Pawn decides when it is loaded, and items it has no stats for yet are looked at again.
+local pawnUpgrades = {}
+function PawnIsReady() return true end
+function PawnGetItemData(link) return { Link = not gear[link].pawnLoading and link or nil } end
+function PawnIsItemAnUpgrade(item) return pawnUpgrades[item.Link] end
+local shinyPants = gearItem(1005, { name = 'Shiny Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 2, armor = 3 })
+pawnUpgrades[shinyPants.link] = { { LocalizedScaleName = 'Restoration', PercentUpgrade = 0.12 },
+    { LocalizedScaleName = 'Elemental', PercentUpgrade = 0.21, ExistingItemLink = pants.link } }
+shinyPants.pawnLoading = true
+loot(7, shinyPants)
+assert(not offered() and #pending == 1, 'Items Pawn has no stats for yet are looked at again')
+shinyPants.pawnLoading = nil
+flush()
+assert(offered() and offered().slot == 7 and window.reason.text == '+21% upgrade for Elemental', 'Pawn decides')
+window.no.scripts.OnClick(window.no)
+flush()
+loot(8, gearItem(1006, { name = 'Plain Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 40, armor = 90 }))
+assert(not offered(), 'Not an upgrade when Pawn says no')
+PawnIsReady, PawnGetItemData, PawnIsItemAnUpgrade = nil, nil, nil
+-- Nothing out of the bank counts as new.
+bagSlots[8] = nil
+fire('BANKFRAME_OPENED')
+loot(8, gearItem(1007, { name = 'Banked Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 50, armor = 99 }))
+fire('BANKFRAME_CLOSED')
+fire('BAG_UPDATE_DELAYED')
+assert(not offered(), 'Items from the bank are not offered')
+SlashCmdList.SQOL('ug')
+bagSlots[8] = nil
+loot(8, gearItem(1008, { name = 'Late Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 60, armor = 99 }))
+assert(not sqol.DB.OfferUpgrades and not offered(), 'Turning upgrade offers off stops them')
+C_Item, ItemLocation, C_Container, C_PlayerInfo = itemAPI, nil, nil, nil
+GetInventoryItemLink, UnitLevel, CanDualWield, InCombatLockdown = nil, nil, nil, nil
+GetTime = realTime
+pending = {}

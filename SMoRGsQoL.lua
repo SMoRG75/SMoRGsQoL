@@ -44,6 +44,7 @@ function SQOL.Init(reset)
         SQOL.RepMemory_OnOptionChanged()
         SQOL.QuestAutomation_OnOptionChanged()
         SQOL.BuffThanks_OnOptionChanged()
+        SQOL.UpgradePrompt_OnOptionChanged()
         SQOL.WowheadLinks_OnOptionChanged()
         if SQOL.iLvlHolder then SQOL.iLvlHolder:Hide() end
         SQOL.FloatingGains_Hide()
@@ -483,6 +484,9 @@ function SQOL.ApplyOption(key)
     elseif key == "ThankBuffs" then
         SQOL.BuffThanks_OnOptionChanged()
 
+    elseif key == "OfferUpgrades" then
+        SQOL.UpgradePrompt_OnOptionChanged()
+
     elseif key == "ShowWowheadLinks" then
         SQOL.WowheadLinks_OnOptionChanged()
 
@@ -557,6 +561,7 @@ local SQOL_COMMANDS = {
     { names = { "questkey", "qk" }, desc = L["Quest automation override key: /sqol questkey [shift | alt | control | cmd]"],
       run = function(rest) SQOL.QuestAutomation_KeyCommand(rest) end },
     { names = { "ilvl", "stats" }, key = "ShowItemLevel" },
+    { names = { "upgrade", "ug" }, key = "OfferUpgrades" },
     { names = { "speed", "spd" }, key = "ShowMovementSpeed" },
     { names = { "barcolor", "bc" }, key = "ColorStatusBarProgress" },
     { names = { "fight", "gg" }, key = "CombatBanter" },
@@ -733,6 +738,7 @@ f:SetScript("OnEvent", function(self, event, ...)
         SQOL.RepMemory_Init()
         SQOL.QuestAutomation_OnOptionChanged()
         SQOL.BuffThanks_OnOptionChanged()
+        SQOL.UpgradePrompt_OnOptionChanged()
         SQOL.WowheadLinks_OnOptionChanged()
         SQOL.ForeverQuests_OnOptionChanged()
         SQOL.SquareMinimap_Apply()

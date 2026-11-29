@@ -125,6 +125,9 @@ SQOL.OptionSections = {
               tooltip = L["Show your equipped item level on the player frame, independently of movement speed."] },
             { key = "ShowMovementSpeed", label = L["Show movement speed on PlayerFrame"],
               tooltip = L["Show movement speed on the player frame, independently of item level."] },
+            { key = "OfferUpgrades", label = L["Offer to equip upgrades"],
+              tooltip = L["When armor or a weapon that is an upgrade over what you wear lands in your bags, ask whether to equip it. With Pawn installed, Pawn decides what is an upgrade. Without it: a higher item level, or at the same item level more armor or damage per second. Waits until combat ends. Bind-on-equip items say so, and the game asks you to confirm before they become soulbound."],
+              isAvailable = function() return not SQOL.IsClassic end },
         },
     },
     {

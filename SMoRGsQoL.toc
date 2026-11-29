@@ -57,6 +57,7 @@ RangeIndicator.lua
 Reputation.lua
 SkillGains.lua
 BuffThanks.lua
+UpgradePrompt.lua
 SessionRecap.lua
 Countdowns.lua
 SMoRGsQoL.lua

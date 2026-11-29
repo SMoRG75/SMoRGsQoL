@@ -26,6 +26,7 @@ Combat banter is off by default; turn it on under **Reputation & XP** or with `/
 
 **Character, reputation & XP**
 - 🧾 **Item level and speed** on your player frame.
+- 🛡️ **Offer to equip upgrades** — when armor or a weapon that beats what you wear lands in your bags, a window asks whether to equip it. Uses Pawn's upgrade check when Pawn is installed, otherwise item level. Waits until combat ends. Retail and WoW Forever.
 - 🎨 **Colored XP/reputation numbers**, plus percentage left on both bars, rested XP on the XP bar and standing on the reputation bar.
 - 🤝 **Auto-watch reputation** — switches to the faction you just gained reputation with.
 - 🧠 **Reputation Memory** — returns to your preferred faction 10 seconds later.
