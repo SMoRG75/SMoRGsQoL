@@ -204,6 +204,17 @@ assert(not sqol.DB.SquareMinimap and Minimap.mask == 'Interface\\Masks\\CircleMa
 assert(MinimapCompassTexture.alpha == 1 and GetMinimapShape == nil and minimapButton.shape == 'ROUND')
 assert(minimapButton.repositioned == 2, 'Buttons move to the new edge each time')
 
+-- The square shape is set at our ADDON_LOADED, so addons loading after us
+-- that place their own button then (WhisperMessenger) see it.
+sqol.DB.SquareMinimap = true
+fire('ADDON_LOADED', 'SMoRGsQoL')
+assert(GetMinimapShape and GetMinimapShape() == 'SQUARE' and Minimap.mask == 'Interface\\Masks\\CircleMaskScalable',
+    'Early shape only; the rest waits for PLAYER_LOGIN')
+sqol.SquareMinimap_Apply() -- what PLAYER_LOGIN does
+assert(Minimap.mask == 'Interface\\Buttons\\WHITE8X8' and GetMinimapShape() == 'SQUARE')
+SlashCmdList.SQOL('sqm')
+assert(not sqol.DB.SquareMinimap and GetMinimapShape == nil, 'Turning it off restores the shape')
+
 -- WoW Forever: the nameless day/night indicator in MinimapCluster.MinimapContainer
 -- moves to the top right corner and back; the calendar (GameTimeFrame) stays.
 local function pointWidget(atlas)
@@ -224,8 +235,8 @@ GameTimeFrame = pointWidget()
 MinimapCluster = { MinimapContainer = { GetChildren = function() return Minimap, pointWidget('Other'), dayNight end } }
 sqol.IsForever = true
 SlashCmdList.SQOL('sqm')
-assert(#dayNight.points == 1 and dayNight.points[1][1] == 'TOPRIGHT'
-    and dayNight.points[1][2] == Minimap, 'Forever day/night indicator in the corner')
+assert(#dayNight.points == 1 and dayNight.points[1][1] == 'CENTER' and dayNight.points[1][2] == Minimap
+    and dayNight.points[1][3] == 'TOPRIGHT', 'Forever day/night indicator centered on the corner')
 assert(GameTimeFrame.points[1][1] == 'CENTER', 'The calendar button stays put')
 SlashCmdList.SQOL('sqm')
 assert(#dayNight.points == 1 and dayNight.points[1][1] == 'CENTER'

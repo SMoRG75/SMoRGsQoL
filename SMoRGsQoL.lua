@@ -833,6 +833,7 @@ f:SetScript("OnEvent", function(self, event, ...)
             if SQOL.DB and SQOL.DB.DamageTextFont then
                 SQOL.ApplyDamageTextFont()
             end
+            SQOL.SquareMinimap_EarlyShape()
         elseif addonName == "Blizzard_AchievementUI" then
             C_Timer.After(0.1, SQOL.ApplyAchievementFilter)
         elseif addonName == "Blizzard_ObjectiveTracker" then

@@ -838,10 +838,11 @@ local function SQOL_SquareMinimap_FindDayNight()
     return nil
 end
 
+-- Centered on the corner, like addon buttons on a square map.
 local function SQOL_SquareMinimap_PlaceDayNight(frame)
     squareMinimap.placingDayNight = true
     frame:ClearAllPoints()
-    frame:SetPoint("TOPRIGHT", Minimap, "TOPRIGHT", 0, 0)
+    frame:SetPoint("CENTER", Minimap, "TOPRIGHT", 0, 0)
     squareMinimap.placingDayNight = false
 end
 
@@ -896,6 +897,17 @@ function SQOL.SquareMinimap_Apply()
     SQOL_SquareMinimap_SetShape(square)
     SQOL.safe_pcall(SQOL_SquareMinimap_MoveDayNight, square)
     SQOL.safe_pcall(SQOL_SquareMinimap_ApplyHybrid)
+end
+
+-- Called from our ADDON_LOADED: addons that load after us and place their
+-- own minimap button while loading (WhisperMessenger) then already see the
+-- square shape, so their saved position holds after a reload. The rest of
+-- the square look waits for PLAYER_LOGIN (SquareMinimap_Apply).
+function SQOL.SquareMinimap_EarlyShape()
+    if not SQOL.IsSquareMinimapSupported() then return end
+    if SQOL.DB and SQOL.DB.SquareMinimap then
+        SQOL_SquareMinimap_SetShape(true)
+    end
 end
 
 local squareMinimapEvents = CreateFrame("Frame")
