@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.10.0] - 2026-12-01
 
 ### Added
 
@@ -10,6 +10,7 @@
 
 ### Changed
 
+- Updated for WoW 12.1.7 (Retail interface `120107`).
 - **Square minimap** — in WoW Forever, the day/night indicator (the sun/moon) sits on the top right corner of the map, like addon buttons do, instead of just inside it.
 - **Unit frame names** — in WoW Forever, the names on the player, target and focus frames sit in the middle of their name boxes instead of a little below.
 - **Colored XP/reputation numbers** — the XP bar now also shows the percentage left, like the reputation bar, and your rested XP with its share of the level (`XP: 4122/11400 · 63.8% left · Rested 5700 (50%)`). Rested XP is Retail and WoW Forever only.
@@ -18,6 +19,8 @@
 
 - **Smart Quest Radar** now shows your own progress when you're in a group. Before, it skipped everything listed after the first player name in the tooltip, and that is usually your own name, so your progress was hidden too. Party members' progress is still left out.
 - **Square minimap** — minimap buttons that addons place themselves while loading (such as WhisperMessenger's) keep the spot you dragged them to on the square map after a `/reload` or login. Before, they briefly saw a round map and landed on the round ring inside the corner.
+
+After updating, **restart the game** (a `/reload` is not enough), because this release adds new files.
 
 ## [1.9.0] - 2026-11-14
 

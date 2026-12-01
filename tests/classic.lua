@@ -384,7 +384,7 @@ end
 local forever = detect(18, 16001)
 assert(forever.IsForever and not forever.IsClassic and not forever.IsClassicEra and forever.HasLFGQueue,
     'WoW Forever')
-local retail = detect(WOW_PROJECT_MAINLINE, 120105)
+local retail = detect(WOW_PROJECT_MAINLINE, 120107)
 assert(not retail.IsForever and not retail.IsClassic and retail.HasLFGQueue, 'Retail')
 assert(not sqol.HasLFGQueue, 'Classic Era has no queue pop')
 -- Anniversary (TBC) may not define WOW_PROJECT_BURNING_CRUSADE_CLASSIC; the known ID still counts.

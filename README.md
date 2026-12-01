@@ -4,13 +4,17 @@
 
 On top of the quest sounds come a bunch of small quality-of-life tweaks, each one **individually toggleable**. Works in Retail, WoW Forever, Classic Era, Anniversary and Mists of Pandaria Classic.
 
-## What's new in 1.9
+## What's new in 1.10
 
-- 💬 **Floating combat banter** — just for fun: **FIGHT** when combat starts, then **GG**, **PHEW CLOSE** or **NEXT TIME**, floating up near your character. Retail and WoW Forever.
-- 📈 Up to six **floating reputation and skill gains** at once, so a quest that rewards five factions shows them all.
-- ⭐ Fixed: the star on new WoW Forever quests in the objective tracker no longer grows over the whole screen when you accept a quest.
+- 🛡️ **Offer to equip upgrades** — when armor or a weapon that beats what you wear lands in your bags, a window asks whether to equip it. Uses Pawn when it is installed. Retail and WoW Forever.
+- 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world. WoW Forever.
+- ↕️ **Move the floating text** — drag the floating reputation, skill and combat text wherever you want it. Retail and WoW Forever.
+- 📊 The XP bar shows the percentage left and your rested XP.
+- 📡 Fixed: Smart Quest Radar shows your own quest progress again when you are in a group.
+- 🟦 Square minimap: the WoW Forever sun/moon sits on the corner, and addon minimap buttons keep their spot after a `/reload`.
+- Updated for Retail 12.1.7.
 
-Combat banter is off by default; turn it on under **Reputation & XP** or with `/sqol fight`. See the [changelog](CHANGELOG.md) for the full release history.
+The new options are off by default. This release adds new files, so **restart the game** after updating. See the [changelog](CHANGELOG.md) for the full release history.
 
 ## Features
 
@@ -51,7 +55,7 @@ Combat banter is off by default; turn it on under **Reputation & XP** or with `/
 
 ## Classic clients
 
-The quest sounds and most features work everywhere. A few need Retail-only parts of the UI and are simply left out of the options in the Classic clients: Smart Quest Radar, nameplate objective counts, auto-track, the range icon, the square minimap, combat banter and the colored counts in the quest tracker. Classic Era and Anniversary also have no achievements or group finder, so those two features are only in Mists of Pandaria Classic.
+The quest sounds and most features work everywhere. A few need Retail-only parts of the UI and are simply left out of the options in the Classic clients: Smart Quest Radar, nameplate objective counts, auto-track, the range icon, the square minimap, combat banter, equip upgrade offers, moving the floating text, buff thanks and the colored counts in the quest tracker. Classic Era and Anniversary also have no achievements or group finder, so those two features are only in Mists of Pandaria Classic.
 
 ## Settings
 
