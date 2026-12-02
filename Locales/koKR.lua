@@ -211,6 +211,8 @@ L["Print verbose debug information (for troubleshooting)."] = "문제 해결을 
 -- Characters Summary
 L["Characters Summary"] = "캐릭터 요약"
 L["Professions"] = "전문 기술"
+L["Gold"] = "골드"
+L["Total: %s"] = "합계: %s"
 L["Show all your characters on this account with their level, professions and rested XP. Each character is saved when you log in, and the window estimates the rest the others have built up since. Also /sqol chars."] = "이 계정의 모든 캐릭터를 레벨, 전문 기술, 휴식 경험치와 함께 보여줍니다. 각 캐릭터는 접속할 때 저장되며, 창에서 다른 캐릭터가 그 이후 쌓은 휴식 경험치를 추정합니다. /sqol chars로도 열 수 있습니다."
 L["Show a summary of all your characters"] = "모든 캐릭터 요약 보기"
 L["Your characters on this account. Each is saved when you log in; the others' rest is estimated from when they logged out."] = "이 계정의 캐릭터입니다. 각 캐릭터는 접속할 때 저장되며, 다른 캐릭터의 휴식 경험치는 접속 종료 시점부터 추정합니다."

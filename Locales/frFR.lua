@@ -211,6 +211,8 @@ L["Print verbose debug information (for troubleshooting)."] = "Affiche des infor
 -- Characters Summary
 L["Characters Summary"] = "Résumé des personnages"
 L["Professions"] = "Métiers"
+L["Gold"] = "Or"
+L["Total: %s"] = "Total : %s"
 L["Show all your characters on this account with their level, professions and rested XP. Each character is saved when you log in, and the window estimates the rest the others have built up since. Also /sqol chars."] = "Affiche tous vos personnages de ce compte avec leur niveau, leurs métiers et leur XP de repos. Chaque personnage est enregistré à la connexion, et la fenêtre estime le repos que les autres ont accumulé depuis. Aussi /sqol chars."
 L["Show a summary of all your characters"] = "Afficher un résumé de tous vos personnages"
 L["Your characters on this account. Each is saved when you log in; the others' rest is estimated from when they logged out."] = "Vos personnages de ce compte. Chacun est enregistré à la connexion ; le repos des autres est estimé depuis leur déconnexion."

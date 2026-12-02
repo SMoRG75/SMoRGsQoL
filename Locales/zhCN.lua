@@ -211,6 +211,8 @@ L["Print verbose debug information (for troubleshooting)."] = "输出详细的�
 -- Characters Summary
 L["Characters Summary"] = "角色概览"
 L["Professions"] = "专业"
+L["Gold"] = "金币"
+L["Total: %s"] = "总计：%s"
 L["Show all your characters on this account with their level, professions and rested XP. Each character is saved when you log in, and the window estimates the rest the others have built up since. Also /sqol chars."] = "显示此账号所有角色的等级、专业和休息经验。每个角色在登录时保存，窗口会估算其他角色此后累积的休息经验。也可使用 /sqol chars。"
 L["Show a summary of all your characters"] = "显示所有角色的概览"
 L["Your characters on this account. Each is saved when you log in; the others' rest is estimated from when they logged out."] = "此账号的角色。每个角色在登录时保存；其他角色的休息经验从其下线时开始估算。"

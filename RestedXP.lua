@@ -12,7 +12,7 @@ if SQOL.IsClassic then return end
 local WINDOW_NAME = "SQOL_RestedXP"
 local ROW_HEIGHT = 30
 local MAX_ROWS = 12
-local LIST_WIDTH = 660
+local LIST_WIDTH = 760
 local PADDING = 20
 local LIST_TOP = 92
 -- Rest builds 5% of a level per 8 hours in an inn or city, a quarter of that
@@ -29,7 +29,10 @@ local FACTION_COLORS = {
     Horde = { 1, 0.27, 0.22 },
     Neutral = { 0.8, 0.8, 0.8 },
 }
-local RESTING_ICON ="|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:27|t"
+local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:12:12:2:0|t"
+local SILVER_ICON = "|TInterface\\MoneyFrame\\UI-SilverIcon:12:12:2:0|t"
+local COPPER_ICON = "|TInterface\\MoneyFrame\\UI-CopperIcon:12:12:2:0|t"
+local RESTING_ICON = "|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:27|t"
 
 local db, playerKey, window
 local offset = 0
@@ -168,6 +171,8 @@ local function save(event)
     entry.maxXP = usable(maxXP) and maxXP or 0
     entry.rested = usable(rested) and rested or 0
     entry.resting = call(rawget(_G, "IsResting")) == true
+    local money = call(rawget(_G, "GetMoney"))
+    if usable(money) then entry.money = money end
     if #professions > 0 or event == "SKILL_LINES_CHANGED" or type(entry.professions) ~= "table" then
         entry.professions = professions
     end
@@ -195,6 +200,18 @@ local function number(value)
     value = math.floor(value + 0.5)
     if type(BreakUpLargeNumbers) == "function" then return BreakUpLargeNumbers(value) end
     return tostring(value)
+end
+
+-- Gold and silver, or silver and copper below one gold.
+local function moneyText(copper)
+    copper = math.floor(copper)
+    local gold, silver = math.floor(copper / 10000), math.floor(copper / 100) % 100
+    if gold > 0 then
+        return number(gold) .. GOLD_ICON .. " " .. silver .. SILVER_ICON
+    elseif silver > 0 then
+        return silver .. SILVER_ICON .. " " .. (copper % 100) .. COPPER_ICON
+    end
+    return copper .. COPPER_ICON
 end
 
 local function duration(seconds)
@@ -322,7 +339,7 @@ local function createRow(parent, index)
     row.level = text(row, "GameFontHighlight", 150, 40, "CENTER")
     row.professions = text(row, "GameFontHighlightSmall", 200, 140)
     row.bar = CreateFrame("StatusBar", nil, row)
-    row.bar:SetPoint("LEFT", row, "LEFT", 350, 0)
+    row.bar:SetPoint("LEFT", row, "LEFT", 455, 0)
     row.bar:SetSize(150, 16)
     row.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     row.bar:SetStatusBarColor(0.25, 0.5, 1)
@@ -332,9 +349,10 @@ local function createRow(parent, index)
     barBackground:SetColorTexture(0, 0, 0, 0.5)
     row.barText = row.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.barText:SetPoint("CENTER", row.bar, "CENTER", 0, 0)
-    row.maxText = text(row, "GameFontDisable", 350, 150, "CENTER")
-    row.status = text(row, "GameFontHighlightSmall", 510, 80)
-    row.seen = text(row, "GameFontHighlightSmall", 592, 62, "RIGHT")
+    row.gold = text(row, "GameFontHighlightSmall", 345, 95, "RIGHT")
+    row.maxText = text(row, "GameFontDisable", 455, 150, "CENTER")
+    row.status = text(row, "GameFontHighlightSmall", 615, 80)
+    row.seen = text(row, "GameFontHighlightSmall", 697, 62, "RIGHT")
     row:SetScript("OnEnter", showRowTooltip)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row:SetScript("OnClick", function(self)
@@ -356,6 +374,7 @@ local function fillRow(row, item, now, index)
     row.name:SetTextColor(classColor(entry.class))
     row.level:SetText(entry.level)
     row.professions:SetText(professionsText(entry.professions))
+    row.gold:SetText(usable(entry.money) and moneyText(entry.money) or "|cff808080—|r")
     if item.key == playerKey then
         row.background:SetColorTexture(0.28, 0.60, 0.43, 0.22)
     else
@@ -396,7 +415,13 @@ refresh = function()
     local list = sortedCharacters(now)
     local visible = math.max(1, math.min(#list, MAX_ROWS))
     offset = math.max(0, math.min(offset, #list - visible))
-    window:SetHeight(LIST_TOP + visible * ROW_HEIGHT + (#list > MAX_ROWS and 46 or 24))
+    window:SetHeight(LIST_TOP + visible * ROW_HEIGHT + 46)
+    local total = 0
+    for _, item in ipairs(list) do
+        if usable(item.entry.money) then total = total + item.entry.money end
+    end
+    window.total:SetText(string.format(L["Total: %s"], moneyText(total)))
+    window.total:SetShown(#list > 0)
     for i = 1, MAX_ROWS do
         local item = list[i + offset]
         if item and i <= visible then
@@ -456,8 +481,9 @@ local function createWindow()
     text(header, "GameFontNormalSmall", 8, 140):SetText(L["Character"])
     text(header, "GameFontNormalSmall", 150, 40, "CENTER"):SetText(L["Level"])
     text(header, "GameFontNormalSmall", 200, 140):SetText(L["Professions"])
-    text(header, "GameFontNormalSmall", 350, 150, "CENTER"):SetText(L["Rested"])
-    text(header, "GameFontNormalSmall", 592, 62, "RIGHT"):SetText(L["Last seen"])
+    text(header, "GameFontNormalSmall", 345, 95, "RIGHT"):SetText(L["Gold"])
+    text(header, "GameFontNormalSmall", 455, 150, "CENTER"):SetText(L["Rested"])
+    text(header, "GameFontNormalSmall", 697, 62, "RIGHT"):SetText(L["Last seen"])
 
     frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
     frame.empty:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 8, -LIST_TOP - 8)
@@ -465,6 +491,9 @@ local function createWindow()
     frame.more = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     frame.more:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING + 8, 16)
     frame.more:SetText(L["Scroll for more characters."])
+    frame.total = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    frame.total:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING - 8, 16)
+    frame.total:SetJustifyH("RIGHT")
     frame.rows = {}
 
     -- The estimates grow slowly; refresh twice a minute while the window is open.
@@ -516,7 +545,7 @@ end
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT",
     "PLAYER_XP_UPDATE", "PLAYER_LEVEL_UP", "UPDATE_EXHAUSTION", "PLAYER_UPDATE_RESTING",
-    "SKILL_LINES_CHANGED" }) do
+    "SKILL_LINES_CHANGED", "PLAYER_MONEY" }) do
     pcall(events.RegisterEvent, events, event)
 end
 events:SetScript("OnEvent", function(_, event)

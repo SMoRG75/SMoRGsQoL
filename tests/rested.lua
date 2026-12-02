@@ -42,6 +42,7 @@ local ALT, MAIN = "Player-1-0000000A", "Player-1-0000000B"
 local player = { guid = ALT, name = "Soren", level = 20, xp = 500, maxXP = 10000, rested = 2000, resting = true }
 function UnitName() return player.name end
 function UnitGUID() return player.guid end
+function GetMoney() return player.guid == ALT and 1234567 or 500 end
 function UnitFactionGroup()
     if player.guid == ALT then return "Horde", "Horde" end
     return "Alliance", "Alliance"
@@ -96,6 +97,7 @@ equal(saved.resting, true, "saved resting state")
 equal(saved.class, "MAGE", "saved class")
 equal(saved.name, "Soren", "saved name")
 equal(saved.faction, "Horde", "saved faction")
+equal(saved.money, 1234567, "saved money")
 equal(#saved.professions, 2, "two professions")
 equal(saved.professions[1].name, "Mining", "first profession")
 equal(saved.professions[2].rank, 70, "second profession skill")
@@ -141,6 +143,9 @@ equal(second.bar.shown, false, "no bar at max level")
 assert(first.professions.text:find("|T136248", 1, true), "profession icon shown")
 assert(first.name.text:find("PlusManz-Horde", 1, true), "Horde icon by the name")
 assert(second.name.text:find("PlusManz-Alliance", 1, true), "Alliance icon by the name")
+assert(first.gold.text:find("^123|T.-GoldIcon.-|t 45|T.-SilverIcon"), "gold and silver: " .. first.gold.text)
+assert(second.gold.text:find("^5|T.-SilverIcon.-|t 0|T.-CopperIcon"), "silver and copper: " .. second.gold.text)
+assert(window.total.text:find("123|T.-GoldIcon.-|t 50|T", 1), "account total: " .. window.total.text)
 equal(second.professions.text, "Tailoring 300", "skill list fallback, primary professions only")
 
 -- Rest stops at one and a half levels.
