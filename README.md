@@ -31,6 +31,7 @@ The new options are off by default. This release adds new files, so **restart th
 **Character, reputation & XP**
 - 🧾 **Item level and speed** on your player frame.
 - 🛡️ **Offer to equip upgrades** — when armor or a weapon that beats what you wear lands in your bags, a window asks whether to equip it. Uses Pawn's upgrade check when Pawn is installed, otherwise item level. Waits until combat ends. Retail and WoW Forever.
+- 💤 **Characters Summary** — the **Characters Summary** button in the options window or `/sqol chars` lists every character on the account with its two primary professions, its rested XP, whether it rests in an inn or city, and when it is full. Each character is saved when you log in; the others' rest is estimated since they logged out. Retail and WoW Forever.
 - 🎨 **Colored XP/reputation numbers**, plus percentage left on both bars, rested XP on the XP bar and standing on the reputation bar.
 - 🤝 **Auto-watch reputation** — switches to the faction you just gained reputation with.
 - 🧠 **Reputation Memory** — returns to your preferred faction 10 seconds later.

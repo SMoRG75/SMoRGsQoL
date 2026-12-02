@@ -332,6 +332,23 @@ local function SQOL_Popup_Create()
         end)
         moveButton:SetScript("OnLeave", SQOL_Popup_HideTooltip)
         frame.moveButton = moveButton
+
+        local restedButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+        restedButton:SetText(L["Characters Summary"])
+        local restedWidth = type(restedButton.GetTextWidth) == "function" and restedButton:GetTextWidth() or 0
+        restedButton:SetSize(math.max(140, restedWidth + 24), 22)
+        restedButton:SetPoint("RIGHT", moveButton, "LEFT", -8, 0)
+        restedButton:SetScript("OnClick", function()
+            frame:Hide()
+            SQOL.RestedXP_Open()
+        end)
+        restedButton:SetScript("OnEnter", function(self)
+            SQOL_Popup_ShowTooltip(self, {
+                label = L["Characters Summary"],
+                tooltip = L["Show all your characters on this account with their level, professions and rested XP. Each character is saved when you log in, and the window estimates the rest the others have built up since. Also /sqol chars."],
+            })
+        end)
+        restedButton:SetScript("OnLeave", SQOL_Popup_HideTooltip)
     end
 
     frame:SetScript("OnShow", function()

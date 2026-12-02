@@ -14,7 +14,7 @@
 ## Author: SMoRG75
 ## Version: 1.10.0
 ## IconTexture: Interface\AddOns\SMoRGsQoL\Media\smorgsqol-icon-simple-v3-400.png
-## SavedVariables: SQOL_DB
+## SavedVariables: SQOL_DB, SQOL_AltsDB
 ## SavedVariablesPerCharacter: SQOL_RecapDB, SQOL_CharacterDB
 ## X-Curse-Project-ID: 1418599
 ## X-Wago-ID: 5NRgMx63
@@ -59,6 +59,7 @@ SkillGains.lua
 BuffThanks.lua
 UpgradePrompt.lua
 SessionRecap.lua
+RestedXP.lua
 Countdowns.lua
 SMoRGsQoL.lua
 Options.lua

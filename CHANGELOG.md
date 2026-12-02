@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- **Characters Summary** — the **Characters Summary** button in the options window, or `/sqol chars` (`characters`, `rested`), opens a list of every character on the account: level, its two primary professions with their skill, rested XP as a share of a level, a zzz when it rests in an inn or city, how long until the rest is full, and when it was last played. Each character saves itself when you log in, as its XP changes and when you log out; for the others the window estimates the rest built up since (5% of a level per 8 hours in an inn or city, a quarter of that elsewhere, up to one and a half levels). Characters at max level are listed last. Right-click a character to forget it. Retail and WoW Forever.
+
+After updating, **restart the game** (a `/reload` is not enough), because this release adds a new file.
+
 ## [1.10.0] - 2026-12-01
 
 ### Added

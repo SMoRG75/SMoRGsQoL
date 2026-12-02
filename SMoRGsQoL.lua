@@ -537,6 +537,10 @@ local SQOL_Help
 local SQOL_COMMANDS = {
     { names = { "recap" }, desc = L["Adventure Recap: /sqol recap [last | reset | test]"],
       run = function(rest) SQOL.Recap_Command(rest) end },
+    { names = { "chars", "characters", "rested" }, label = L["Characters Summary"],
+      desc = L["Show a summary of all your characters"],
+      isAvailable = function() return not SQOL.IsClassic end,
+      run = function() SQOL.RestedXP_Toggle() end },
     { names = { "config", "options", "opt" }, desc = L["Open the options window"],
       run = function() SQOL.OptionsPopup_Toggle() end },
     { names = { "minimap", "mm" }, key = "ShowMinimapButton" },
