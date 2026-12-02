@@ -145,7 +145,8 @@ assert(first.name.text:find("PlusManz-Horde", 1, true), "Horde icon by the name"
 assert(second.name.text:find("PlusManz-Alliance", 1, true), "Alliance icon by the name")
 assert(first.gold.text:find("^123|T.-GoldIcon.-|t 45|T.-SilverIcon"), "gold and silver: " .. first.gold.text)
 assert(second.gold.text:find("^5|T.-SilverIcon.-|t 0|T.-CopperIcon"), "silver and copper: " .. second.gold.text)
-assert(window.total.text:find("123|T.-GoldIcon.-|t 50|T", 1), "account total: " .. window.total.text)
+assert(window.total.text:find("PlusManz%-Alliance:16:16|t 5|T.-SilverIcon.-|t 0|T.-CopperIcon.-PlusManz%-Horde:16:16|t 123|T.-GoldIcon.-|t 45|T"),
+    "total per faction: " .. window.total.text)
 equal(second.professions.text, "Tailoring 300", "skill list fallback, primary professions only")
 
 -- Rest stops at one and a half levels.

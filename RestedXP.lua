@@ -416,11 +416,23 @@ refresh = function()
     local visible = math.max(1, math.min(#list, MAX_ROWS))
     offset = math.max(0, math.min(offset, #list - visible))
     window:SetHeight(LIST_TOP + visible * ROW_HEIGHT + 46)
-    local total = 0
+    -- Gold can't move between factions, so total it per faction.
+    local totals, parts = {}, {}
     for _, item in ipairs(list) do
-        if usable(item.entry.money) then total = total + item.entry.money end
+        local money = item.entry.money
+        if usable(money) then
+            local faction = FACTION_ICONS[item.entry.faction] and item.entry.faction or "Other"
+            totals[faction] = (totals[faction] or 0) + money
+        end
     end
-    window.total:SetText(string.format(L["Total: %s"], moneyText(total)))
+    for _, faction in ipairs({ "Alliance", "Horde", "Other" }) do
+        if totals[faction] then
+            local icon = FACTION_ICONS[faction]
+            parts[#parts + 1] = (icon and ("|T" .. icon .. ":16:16|t ") or "") .. moneyText(totals[faction])
+        end
+    end
+    if #parts == 0 then parts[1] = moneyText(0) end
+    window.total:SetText(string.format(L["Total: %s"], table.concat(parts, "    ")))
     window.total:SetShown(#list > 0)
     for i = 1, MAX_ROWS do
         local item = list[i + offset]
