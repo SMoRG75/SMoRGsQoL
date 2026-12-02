@@ -37,8 +37,15 @@ function print(message) messages[#messages + 1] = message end
 UIParent, UISpecialFrames, GameTooltip = widget(), {}, widget()
 RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
 
-local player = { name = "Alt", level = 20, xp = 500, maxXP = 10000, rested = 2000, resting = true }
+local ALT, MAIN = "Player-1-0000000A", "Player-1-0000000B"
+-- Both characters show the same name; only the GUID tells them apart.
+local player = { guid = ALT, name = "Soren", level = 20, xp = 500, maxXP = 10000, rested = 2000, resting = true }
 function UnitName() return player.name end
+function UnitGUID() return player.guid end
+function UnitFactionGroup()
+    if player.guid == ALT then return "Horde", "Horde" end
+    return "Alliance", "Alliance"
+end
 function GetRealmName() return "Realm" end
 function UnitClass() return "Mage", "MAGE" end
 function UnitLevel() return player.level end
@@ -48,13 +55,13 @@ function GetXPExhaustion() return player.rested end
 function IsResting() return player.resting end
 function IsPlayerAtEffectiveMaxLevel() return player.level >= 80 end
 -- Retail's profession list for the alt; the main only has a skill list.
-function GetProfessions() if player.name == "Alt" then return 1, 2 end end
+function GetProfessions() if player.guid == ALT then return 1, 2 end end
 function GetProfessionInfo(index)
     if index == 1 then return "Mining", 136248, 75, 150 end
     return "Herbalism", 136246, 70, 150
 end
 C_SkillInfo = {
-    GetNumSkillLines = function() return player.name == "Main" and 5 or 0 end,
+    GetNumSkillLines = function() return player.guid == MAIN and 5 or 0 end,
     GetSkillLineInfo = function(i)
         return ({ { name = "Professions", isHeader = true },
             { name = "Tailoring", rank = 300, maxRank = 300 },
@@ -83,32 +90,57 @@ end
 -- The first character logs in at an inn and logs out there.
 SQOL_AltsDB = nil
 local _, fire = login()
-local saved = SQOL_AltsDB.chars["Alt-Realm"]
+local saved = SQOL_AltsDB.chars[ALT]
 equal(saved.rested, 2000, "saved rested XP")
 equal(saved.resting, true, "saved resting state")
 equal(saved.class, "MAGE", "saved class")
+equal(saved.name, "Soren", "saved name")
+equal(saved.faction, "Horde", "saved faction")
 equal(#saved.professions, 2, "two professions")
 equal(saved.professions[1].name, "Mining", "first profession")
 equal(saved.professions[2].rank, 70, "second profession skill")
+-- Early in a login the client may report no XP to the next level yet.
+player.maxXP = 0
+fire("PLAYER_XP_UPDATE")
+equal(saved.maxXP, 10000, "XP kept while the client reports none")
+equal(saved.maxLevel, nil, "not max level while the client reports no XP")
+player.maxXP = 10000
+-- While logging out the client reports no XP and no professions.
 now = now + 600
+player.maxXP, player.rested, player.resting, player.guid = 0, nil, false, ALT
+local professions = GetProfessions
+GetProfessions = function() end
 fire("PLAYER_LOGOUT")
+GetProfessions = professions
 equal(saved.time, now, "logout time")
+equal(saved.maxXP, 10000, "XP kept at logout")
+equal(saved.rested, 2000, "rested XP kept at logout")
+equal(saved.resting, true, "resting state kept at logout")
+equal(#saved.professions, 2, "professions kept at logout")
+-- The skill list loading late does not erase saved professions either.
+GetProfessions = function() end
+player.maxXP, player.rested, player.resting = 10000, 2000, true
+fire("PLAYER_ENTERING_WORLD")
+equal(#saved.professions, 2, "professions kept while the skill list loads")
+GetProfessions = professions
 
 -- A max-level main logs in 8 hours later; the alt gained 5% of a level.
-player = { name = "Main", level = 80, xp = 0, maxXP = 0, resting = false }
+player = { guid = MAIN, name = "Soren", level = 80, xp = 0, maxXP = 0, resting = false }
 now = now + 8 * 3600
 local addon = login()
-equal(SQOL_AltsDB.chars["Main-Realm"].maxLevel, true, "max level")
+equal(SQOL_AltsDB.chars[MAIN].maxLevel, true, "max level")
 addon.RestedXP_Open()
 local window = SQOL_RestedXP
 equal(window:IsShown(), true, "window shown")
 local first, second = window.rows[1], window.rows[2]
-equal(first.item.key, "Alt-Realm", "alt sorted first")
+equal(first.item.key, ALT, "alt sorted first")
 equal(math.floor(first.item.rested + 0.5), 2500, "alt rest after 8 hours at an inn")
 equal(first.bar.value, 25, "alt percent")
-equal(second.item.key, "Main-Realm", "max level last")
+equal(second.item.key, MAIN, "max level last")
 equal(second.bar.shown, false, "no bar at max level")
 assert(first.professions.text:find("|T136248", 1, true), "profession icon shown")
+assert(first.name.text:find("PlusManz-Horde", 1, true), "Horde icon by the name")
+assert(second.name.text:find("PlusManz-Alliance", 1, true), "Alliance icon by the name")
 equal(second.professions.text, "Tailoring 300", "skill list fallback, primary professions only")
 
 -- Rest stops at one and a half levels.
@@ -118,16 +150,16 @@ equal(window.rows[1].item.rested, 15000, "rest cap")
 equal(window.rows[1].item.toFull, 0, "full")
 
 -- Outside an inn, the offline rate is a quarter.
-SQOL_AltsDB.chars["Alt-Realm"].resting = false
-SQOL_AltsDB.chars["Alt-Realm"].time = now - 8 * 3600
+SQOL_AltsDB.chars[ALT].resting = false
+SQOL_AltsDB.chars[ALT].time = now - 8 * 3600
 addon.RestedXP_Open()
 equal(math.floor(window.rows[1].item.rested + 0.5), 2125, "rest outside an inn")
 
 -- Right-click forgets another character, never the current one.
 window.rows[2].scripts.OnClick(window.rows[2])
-assert(SQOL_AltsDB.chars["Main-Realm"], "current character kept")
+assert(SQOL_AltsDB.chars[MAIN], "current character kept")
 window.rows[1].scripts.OnClick(window.rows[1])
-equal(SQOL_AltsDB.chars["Alt-Realm"], nil, "alt forgotten")
+equal(SQOL_AltsDB.chars[ALT], nil, "alt forgotten")
 equal(window.rows[2].shown, false, "row hidden after forgetting")
 
 io.write("PASS: rested XP saving, offline estimate, cap, outside rate, sorting, max level and forgetting\n")

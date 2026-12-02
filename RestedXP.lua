@@ -20,7 +20,16 @@ local LIST_TOP = 92
 local REST_PER_SECOND = 0.05 / (8 * 3600)
 local OUTSIDE_FACTOR = 0.25
 local REST_CAP = 1.5
-local RESTING_ICON = "|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:27|t"
+local FACTION_ICONS = {
+    Alliance = "Interface\\FriendsFrame\\PlusManz-Alliance",
+    Horde = "Interface\\FriendsFrame\\PlusManz-Horde",
+}
+local FACTION_COLORS = {
+    Alliance = { 0.29, 0.55, 1 },
+    Horde = { 1, 0.27, 0.22 },
+    Neutral = { 0.8, 0.8, 0.8 },
+}
+local RESTING_ICON ="|TInterface\\CharacterFrame\\UI-StateIcon:16:16:0:0:64:64:0:32:0:27|t"
 
 local db, playerKey, window
 local offset = 0
@@ -119,10 +128,23 @@ local function readProfessions()
     return list
 end
 
-local function save()
+-- While logging out (and early in a login) the client reports no XP to the
+-- next level and no professions, so those readings never replace saved ones;
+-- the professions may only empty out when the skill list itself changes.
+local function save(event)
     if not db or not playerKey then return end
+    if event == "PLAYER_LOGOUT" then
+        -- Rest builds offline from here, at the last saved resting state.
+        local entry = db.chars[playerKey]
+        if entry then entry.time = time() end
+        return
+    end
     local level = call(UnitLevel, "player")
     if not usable(level) or level <= 0 then return end
+    local maxLevel = atMaxLevel(level)
+    local maxXP = call(UnitXPMax, "player")
+    if not maxLevel and not (usable(maxXP) and maxXP > 0) then return end
+    local professions = readProfessions()
     local entry = db.chars[playerKey] or {}
     db.chars[playerKey] = entry
     entry.name = call(UnitName, "player") or entry.name
@@ -131,15 +153,24 @@ local function save()
     if ok and SQOL.CanUseValue(classFile) and type(classFile) == "string" then
         entry.class = classFile
     end
-    local xp, maxXP = call(UnitXP, "player"), call(UnitXPMax, "player")
+    local found, faction, factionName = pcall(UnitFactionGroup, "player")
+    if found and SQOL.CanUseValue(faction) and type(faction) == "string" and faction ~= "" then
+        entry.faction = faction
+        if SQOL.CanUseValue(factionName) and type(factionName) == "string" then
+            entry.factionName = factionName
+        end
+    end
+    local xp = call(UnitXP, "player")
     local rested = call(rawget(_G, "GetXPExhaustion"))
     entry.level = level
-    entry.maxLevel = atMaxLevel(level) or nil
+    entry.maxLevel = maxLevel or nil
     entry.xp = usable(xp) and xp or 0
     entry.maxXP = usable(maxXP) and maxXP or 0
     entry.rested = usable(rested) and rested or 0
     entry.resting = call(rawget(_G, "IsResting")) == true
-    entry.professions = readProfessions()
+    if #professions > 0 or event == "SKILL_LINES_CHANGED" or type(entry.professions) ~= "table" then
+        entry.professions = professions
+    end
     entry.time = time()
 end
 
@@ -206,6 +237,8 @@ local function sortedCharacters(now)
     table.sort(list, function(a, b)
         if (a.percent ~= nil) ~= (b.percent ~= nil) then return a.percent ~= nil end
         if a.percent and a.percent ~= b.percent then return a.percent > b.percent end
+        local aName, bName = a.entry.name or a.key, b.entry.name or b.key
+        if aName ~= bName then return aName < bName end
         return a.key < b.key
     end)
     return list
@@ -255,6 +288,10 @@ local function showRowTooltip(row)
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:SetText((entry.name or item.key) .. (entry.realm and (" - " .. entry.realm) or ""), classColor(entry.class))
     GameTooltip:AddLine(string.format(L["Level %d"], entry.level), 1, 1, 1)
+    if type(entry.factionName) == "string" then
+        local color = FACTION_COLORS[entry.faction] or FACTION_COLORS.Neutral
+        GameTooltip:AddLine(entry.factionName, color[1], color[2], color[3])
+    end
     for _, profession in ipairs(savedProfessions(entry.professions)) do
         GameTooltip:AddLine((profession.icon and ("|T" .. profession.icon .. ":16:16:0:0:64:64:4:60:4:60|t ") or "")
             .. profession.name .. "  " .. profession.rank
@@ -314,7 +351,8 @@ end
 local function fillRow(row, item, now, index)
     row.item = item
     local entry = item.entry
-    row.name:SetText(entry.name or item.key)
+    local icon = FACTION_ICONS[entry.faction]
+    row.name:SetText((icon and ("|T" .. icon .. ":16:16|t ") or "") .. (entry.name or item.key))
     row.name:SetTextColor(classColor(entry.class))
     row.level:SetText(entry.level)
     row.professions:SetText(professionsText(entry.professions))
@@ -483,16 +521,21 @@ for _, event in ipairs({ "PLAYER_LOGIN", "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT
 end
 events:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
-        if type(SQOL_AltsDB) ~= "table" or SQOL_AltsDB.version ~= 1 then
-            SQOL_AltsDB = { version = 1, chars = {} }
+        -- Version 2 keys characters by GUID; version 1 used name and realm,
+        -- which two characters with the same shown name could share.
+        if type(SQOL_AltsDB) ~= "table" or SQOL_AltsDB.version ~= 2 then
+            SQOL_AltsDB = { version = 2, chars = {} }
         end
         if type(SQOL_AltsDB.chars) ~= "table" then SQOL_AltsDB.chars = {} end
         db = SQOL_AltsDB
+        local guid = call(rawget(_G, "UnitGUID"), "player")
         local name, realm = call(UnitName, "player"), call(GetRealmName)
-        if type(name) == "string" and type(realm) == "string" then
+        if type(guid) == "string" and guid ~= "" then
+            playerKey = guid
+        elseif type(name) == "string" and type(realm) == "string" then
             playerKey = name .. "-" .. realm
         end
     end
-    save()
-    refresh()
+    save(event)
+    if event ~= "PLAYER_LOGOUT" then refresh() end
 end)
