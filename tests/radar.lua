@@ -113,6 +113,13 @@ prepare({ line(types.QuestTitle, "Wolf Hunt"),
     line(types.QuestPlayer, "Friend"), line(types.QuestObjective, "Wolves: 5/8"),
     line(types.QuestPlayer, "Me"), line(types.QuestObjective, "Wolves: 2/8") })
 equal(text(), "2/8", "Your own section counts wherever it is listed")
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Me Casualwarden"), line(types.QuestObjective, "Wolves: 4/8"),
+    line(types.QuestPlayer, "Friend Ashmoon"), line(types.QuestObjective, "Wolves: 2/8") })
+equal(text(), "4/8", "WoW Forever lists your own section under name and surname")
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Meadow"), line(types.QuestObjective, "Wolves: 5/8") })
+equal(text(), nil, "A party member whose name starts with yours is not you")
 UnitName = nil
 prepare(quest("Wolf Hunt", "Speak to the scout"), nil,
     { [100] = { { text = "Speak to the scout", finished = false } } })

@@ -5,6 +5,7 @@
 ### Fixed
 
 - **Characters Summary** — on WoW Forever, characters are listed with their surname even when the game's setting to show your surname is off. Each character picks up its surname the next time you log in on it.
+- **Smart Quest Radar** — in a group on WoW Forever, your own quest progress is shown again. The tooltip lists your progress under your name and surname, which the radar did not recognize as you.
 
 ## [1.11.0] - 2026-12-02
 

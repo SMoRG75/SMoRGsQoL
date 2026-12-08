@@ -76,7 +76,8 @@ local function hasCounter(text)
 end
 
 -- In a group the tooltip lists each player's progress under their name, your
--- own included. Only your own section counts.
+-- own included. Only your own section counts. WoW Forever adds a surname after
+-- the name ("Soren Casualwarden"); other realms add "-Realm".
 local function playerName()
     if type(UnitName) ~= "function" then return nil end
     local ok, name = pcall(UnitName, "player")
@@ -85,7 +86,8 @@ end
 
 local function isPlayerLine(text, name)
     return text ~= nil and name ~= nil and name ~= ""
-        and (text == name or text:sub(1, #name + 1) == name .. "-")
+        and text:sub(1, #name) == name
+        and (#text == #name or text:find("^[%s%-]", #name + 1) ~= nil)
 end
 
 -- A text-only client needs an exact match with our own objective text. Yellow
