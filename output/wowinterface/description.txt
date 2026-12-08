@@ -5,8 +5,9 @@
 [size=4][b]What's new in 1.11[/b][/size]
 [list]
 [*][b]Characters Summary[/b] - the [b]Characters Summary[/b] button in the options window or [b]/sqol chars[/b] lists every character on the account: faction, level, the two primary professions, gold (with the Alliance and Horde totals), rested XP and when it is full. Each character is saved when you log in; the others' rest is estimated since they logged out. Retail and WoW Forever only.
+[*][b]Fixed in 1.11.1:[/b] on WoW Forever, Smart Quest Radar shows your own progress in a group again, and the Characters Summary shows your surname even when the game hides it.
 [/list]
-This release adds a new file, so [b]restart the game[/b] after updating (a /reload is not enough).
+1.11 adds a new file, so [b]restart the game[/b] when updating from 1.10 or earlier (a /reload is not enough).
 
 
 [b]Hear your quest progress:[/b] [i]"Work, work."[/i] when you finish an objective, [i]"Work complete."[/i] when the quest is done. Prefer the Alliance? Switch to the Human worker ([i]"More work?"[/i] / [i]"Job's done!"[/i]).
