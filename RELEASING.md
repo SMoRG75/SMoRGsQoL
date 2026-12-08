@@ -45,7 +45,11 @@ Nothing more to do: the project ID is already in the TOC
    `wowinterface.com/downloads/info12345-SMoRGsQoL.html`. Put it in the TOC:
    `## X-WoWI-ID: 12345`.
 
-WoWInterface has no WoW Forever category, so Forever is not listed there.
+The packager never lists WoW Forever on WoWInterface, so the workflow uploads
+there itself with `.github/wowi-upload.sh`, which lists every version in the
+TOC's `## Interface:` line, Forever (1.60.1) included. To see which versions
+it would list without uploading, run it in Git Bash (it needs `jq`):
+`WOWI_DRY_RUN=1 bash .github/wowi-upload.sh v1.2.0`.
 
 ## Cutting a release
 
