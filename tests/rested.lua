@@ -169,3 +169,13 @@ equal(SQOL_AltsDB.chars[ALT], nil, "alt forgotten")
 equal(window.rows[2].shown, false, "row hidden after forgetting")
 
 io.write("PASS: rested XP saving, offline estimate, cap, outside rate, sorting, max level and forgetting\n")
+
+-- WoW Forever shows the surname even with the "show surname" setting off.
+function RegionalUniqueNamesEnabled() return true end
+function UnitNameUnmodified() return "Soren", "Casualwarden" end
+login()
+equal(SQOL_AltsDB.chars[MAIN].name, "Soren Casualwarden", "Forever name with surname")
+function UnitNameUnmodified() return "Soren Casualwarden" end
+login()
+equal(SQOL_AltsDB.chars[MAIN].name, "Soren Casualwarden", "Forever name already joined")
+RegionalUniqueNamesEnabled, UnitNameUnmodified = nil, nil

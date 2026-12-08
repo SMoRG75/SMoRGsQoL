@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+
+- **Characters Summary** — on WoW Forever, characters are listed with their surname even when the game's setting to show your surname is off. Each character picks up its surname the next time you log in on it.
+
 ## [1.11.0] - 2026-12-02
 
 ### Added
