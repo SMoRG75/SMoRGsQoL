@@ -2,6 +2,15 @@
 
 [size=5][b]SMoRG's QoL[/b][/size]
 
+[size=4][b]Fixed in 1.11.2[/b][/size]
+[list]
+[*][b]Item upgrades[/b] - clicking [b]Yes[/b] checks the item again. If you've already equipped something better or Pawn no longer recommends the item, the offer closes without changing your gear.
+[*][b]/sqol reset[/b] now restores Blizzard's information messages and the default damage text font right away.
+[*][b]Smart Quest Radar[/b] now checks surnames on WoW Forever and realm names in cross-realm groups so you see your own progress when another player shares your name.
+[*][b]Thank players who buff you[/b] - if you're in combat or inside an instance when you next press a key, the addon discards any pending thanks.
+[*][b]Characters Summary[/b] now shows your second primary profession even when the first slot is empty.
+[/list]
+
 [size=4][b]What's new in 1.11[/b][/size]
 [list]
 [*][b]Characters Summary[/b] - the [b]Characters Summary[/b] button in the options window or [b]/sqol chars[/b] lists every character on the account: faction, level, the two primary professions, gold (with the Alliance and Horde totals), rested XP and when it is full. Each character is saved when you log in; the others' rest is estimated since they logged out. Retail and WoW Forever only.
