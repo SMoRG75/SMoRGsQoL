@@ -6,6 +6,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 
 ## What's new in 1.11
 
+- **1.11.2** fixes outdated gear offers, resetting UI settings, players with matching names in Smart Quest Radar, pending buff thanks and missing professions in Characters Summary.
 - 💤 **Characters Summary** — the **Characters Summary** button in the options window or `/sqol chars` lists every character on the account: faction, level, the two primary professions, gold (with the Alliance and Horde totals), rested XP and when it is full. Each character is saved when you log in. Retail and WoW Forever.
 - 📡 Fixed in 1.11.1: on WoW Forever, Smart Quest Radar shows your own progress in a group again, and the Characters Summary shows your surname even when the game hides it.
 

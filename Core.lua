@@ -176,6 +176,27 @@ function SQOL.CanUseValue(value)
     return true
 end
 
+-- WoW Forever can hide the surname in UnitName. UnitNameUnmodified
+-- returns it separately or already joined to the first name.
+function SQOL.GetPlayerName()
+    if type(RegionalUniqueNamesEnabled) == "function" and type(UnitNameUnmodified) == "function" then
+        local checked, enabled = pcall(RegionalUniqueNamesEnabled)
+        if checked and SQOL.CanUseValue(enabled) and enabled then
+            local ok, name, surname = pcall(UnitNameUnmodified, "player")
+            if ok and SQOL.CanUseValue(name) and type(name) == "string" and name ~= "" then
+                if SQOL.CanUseValue(surname) and type(surname) == "string" and surname ~= ""
+                    and not name:find(" ", 1, true) then
+                    return name .. " " .. surname
+                end
+                return name
+            end
+        end
+    end
+    if type(UnitName) ~= "function" then return nil end
+    local ok, name = pcall(UnitName, "player")
+    if ok and SQOL.CanUseValue(name) and type(name) == "string" and name ~= "" then return name end
+end
+
 function SQOL.clamp01(x)
     if x ~= x then return 0 end
     if x < 0 then return 0 end

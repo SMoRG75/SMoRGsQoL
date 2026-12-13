@@ -156,7 +156,7 @@ if arg[1] then
     files = { arg[1], 'Options.lua', 'StatusBarProgress.lua' }
 else
     for line in io.lines('SMoRGsQoL.toc') do
-        local file = line:match('^([^#].-%.lua)%s*$')
+        local file = line:gsub('\\', '/'):match('^([^#].-%.lua)%s*$')
         if file and not file:find('^Libs[\\/]') then files[#files + 1] = file end
     end
 end
@@ -1228,7 +1228,17 @@ assert(sqol.DB.SmartQuestRadar, 'Radar enabled before settings reset')
 local radarLabel = widget()
 radarLabel:Show()
 sqol._npUnits.nameplateReset = { SQOLObjectiveText = radarLabel }
+UIErrorsFrame = widget()
+UIErrorsFrame:RegisterEvent('UI_INFO_MESSAGE')
+SlashCmdList.SQOL('color')
+SlashCmdList.SQOL('damagefont')
+SlashCmdList.SQOL('cursor')
+assert(sqol.DB.ColorProgress and not UIErrorsFrame.events.UI_INFO_MESSAGE)
+assert(DAMAGE_TEXT_FONT:find('trashhand', 1, true) and sqol.CursorShakeFrame.scripts.OnUpdate)
 SlashCmdList.SQOL('reset')
+assert(not sqol.DB.ColorProgress and UIErrorsFrame.events.UI_INFO_MESSAGE, 'Reset restores Blizzard info messages')
+assert(DAMAGE_TEXT_FONT == 'Fonts\\FRIZQT__.TTF', 'Reset restores the damage font')
+assert(not sqol.CursorShakeFrame.scripts.OnUpdate, 'Reset stops cursor shake detection')
 assert(not sqol.DB.SmartQuestRadar and not radarLabel:IsShown()
     and not sqol._npUnits.nameplateReset, 'Settings reset immediately clears radar overlays')
 assert(not sqol.DB.RepMemory and not sqol.DB.RepWatch
@@ -1430,6 +1440,21 @@ buffed('party1', nil, nil, true)
 now = now + 61
 pressKey()
 assert(#emotes == 5 and not thanksKeys.shown, 'Thanks without a key press within a minute are dropped')
+-- The world can change between receiving a buff and pressing a key.
+now = now + 301
+buffed('party1', nil, nil, true)
+assert(thanksKeys.shown)
+inCombat = true
+pressKey()
+inCombat = false
+assert(#emotes == 5 and not thanksKeys.shown, 'Combat at send time drops pending thanks')
+now = now + 301
+buffed('party1', nil, nil, true)
+buffed('nameplate2', nil, nil, true)
+inInstance = true
+pressKey()
+inInstance = false
+assert(#emotes == 5 and not thanksKeys.shown, 'Entering an instance drops all pending thanks')
 now = now + 301
 C_ChatInfo.InChatMessagingLockdown = function() return true end
 buffed('party1')
@@ -1575,6 +1600,15 @@ assert(not offered() and not window:IsShown() and #equipCalls == 1, 'No closes t
 fire('BAG_UPDATE_DELAYED')
 flush()
 assert(not offered(), 'A declined item is not offered again')
+-- The player can change equipment while the prompt is open.
+loot(3, toughPants)
+assert(offered() and offered().slot == 7)
+wear(7, boePants)
+fire('PLAYER_EQUIPMENT_CHANGED', 7)
+window.yes.scripts.OnClick(window.yes)
+assert(#equipCalls == 1 and not offered(), 'Yes cannot replace better gear with a stale offer')
+wear(7, pants)
+flush()
 -- Combat: wait until it ends, and step aside when it starts.
 upgradeCombat = true
 loot(4, boePants)
@@ -1621,7 +1655,9 @@ assert(not offered() and #pending == 1, 'Items Pawn has no stats for yet are loo
 shinyPants.pawnLoading = nil
 flush()
 assert(offered() and offered().slot == 7 and window.reason.text == '+21% upgrade for Elemental', 'Pawn decides')
-window.no.scripts.OnClick(window.no)
+pawnUpgrades[shinyPants.link] = nil
+window.yes.scripts.OnClick(window.yes)
+assert(#equipCalls == 1 and not offered(), 'Yes checks the current Pawn verdict')
 flush()
 loot(8, gearItem(1006, { name = 'Plain Pants', loc = 'INVTYPE_LEGS', class = 4, sub = 2, ilvl = 40, armor = 90 }))
 assert(not offered(), 'Not an upgrade when Pawn says no')

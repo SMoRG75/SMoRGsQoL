@@ -10,6 +10,7 @@ local SQOL_CHAT_PREFIX = "|cff33ff99SQoL:|r "
 -- SQOL_Init & Reset: ensure saved variables exist
 ------------------------------------------------------------
 function SQOL.Init(reset)
+    local previous = SQOL.DB
     -- Ensure SavedVariables table exists
     if reset or type(SQOL_DB) ~= "table" then
         SQOL_DB = {}
@@ -40,6 +41,12 @@ function SQOL.Init(reset)
     SQOL.DB = SQOL_DB
 
     if reset then
+        -- Undo changes to live UI elements through the same handlers as a
+        -- manual toggle. Leave untouched settings from other addons alone.
+        for _, key in ipairs({ "ColorProgress", "DamageTextFont", "CursorShakeHighlight",
+            "ShowPartyLevel", "ShowReadyCheckTimer", "ShowLFGProposalTimer", "MarkForeverQuests" }) do
+            if previous and previous[key] then SQOL.ApplyOption(key) end
+        end
         SQOL.Recap_OnOptionChanged()
         SQOL.RepMemory_OnOptionChanged()
         SQOL.QuestAutomation_OnOptionChanged()

@@ -425,7 +425,11 @@ function SQOL.UpgradePrompt_Accept()
     local offer = current
     if not offer then return end
     if SQOL_InCombat() then return end -- the window hides in combat; just in case
-    if SQOL_FindGUID(offer.guid) then
+    -- Equipment and Pawn's verdict can change while the prompt is open.
+    local bag, slot = SQOL_FindGUID(offer.guid)
+    local checked = bag and SQOL.UpgradePrompt_Evaluate(bag, slot)
+    if type(checked) == "table" and checked.slot == offer.slot and checked.link == offer.link
+        and checked.bindsOnEquip == offer.bindsOnEquip then
         local equip = SQOL_ItemApi("EquipItemByName")
         local ok, err = pcall(equip, offer.link, offer.slot)
         SQOL.dprint("UpgradePrompt -> Equip", offer.link, "in slot", offer.slot, ok and "sent" or tostring(err))

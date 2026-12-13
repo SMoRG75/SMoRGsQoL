@@ -168,7 +168,13 @@ window.rows[1].scripts.OnClick(window.rows[1])
 equal(SQOL_AltsDB.chars[ALT], nil, "alt forgotten")
 equal(window.rows[2].shown, false, "row hidden after forgetting")
 
-io.write("PASS: rested XP saving, offline estimate, cap, outside rate, sorting, max level and forgetting\n")
+-- Unlearning the first profession can leave a gap before the second.
+function GetProfessions() return nil, 2 end
+login()
+local remaining = SQOL_AltsDB.chars[MAIN].professions
+equal(#remaining, 1, "one remaining profession")
+equal(remaining[1].name, "Herbalism", "second profession without the first")
+GetProfessions = professions
 
 -- WoW Forever shows the surname even with the "show surname" setting off.
 function RegionalUniqueNamesEnabled() return true end
@@ -179,3 +185,5 @@ function UnitNameUnmodified() return "Soren Casualwarden" end
 login()
 equal(SQOL_AltsDB.chars[MAIN].name, "Soren Casualwarden", "Forever name already joined")
 RegionalUniqueNamesEnabled, UnitNameUnmodified = nil, nil
+
+io.write("PASS: rested XP, offline estimates, sorting, professions, surnames and forgetting\n")

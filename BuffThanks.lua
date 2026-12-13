@@ -52,6 +52,18 @@ function SQOL.BuffThanks_InOpenWorld()
     return ok and SQOL.CanUseValue(inInstance) and inInstance == false
 end
 
+local function SQOL_CanThank()
+    if type(InCombatLockdown) == "function" and InCombatLockdown() then
+        SQOL.dprint("BuffThanks -> Skipped: in combat")
+        return false
+    end
+    if not SQOL.BuffThanks_InOpenWorld() then
+        SQOL.dprint("BuffThanks -> Skipped: in an instance")
+        return false
+    end
+    return true
+end
+
 -- "Name" or "Name-Realm" for another player, plus the name alone to put in
 -- the thanks; nil (and why) for anyone else.
 local function SQOL_PlayerName(unit)
@@ -89,6 +101,12 @@ end
 
 -- Runs inside a key press, the only time the game lets addons send chat.
 keyFrame:SetScript("OnKeyDown", function(self)
+    -- A key press may come after combat starts or the player zones in.
+    if not SQOL_CanThank() then
+        SQOL.TableWipe(queue)
+        self:Hide()
+        return
+    end
     local now = GetTime()
     while queue[1] and now - queue[1].at > QUEUE_TIMEOUT do
         SQOL.dprint("BuffThanks -> No key pressed within a minute, dropped", queue[1].name)
@@ -131,14 +149,7 @@ eventFrame:SetScript("OnEvent", function(_, _, unit, updateInfo)
     if type(updateInfo) ~= "table" or not SQOL_Plain(updateInfo.isFullUpdate) then return end
     -- A full update (login, zoning) lists auras you already had.
     if updateInfo.isFullUpdate or type(updateInfo.addedAuras) ~= "table" then return end
-    if type(InCombatLockdown) == "function" and InCombatLockdown() then
-        SQOL.dprint("BuffThanks -> Skipped: in combat")
-        return
-    end
-    if not SQOL.BuffThanks_InOpenWorld() then
-        SQOL.dprint("BuffThanks -> Skipped: in an instance")
-        return
-    end
+    if not SQOL_CanThank() then return end
     for _, aura in ipairs(updateInfo.addedAuras) do
         SQOL_OnAuraAdded(aura)
     end

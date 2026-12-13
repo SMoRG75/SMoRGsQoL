@@ -120,6 +120,26 @@ equal(text(), "4/8", "WoW Forever lists your own section under name and surname"
 prepare({ line(types.QuestTitle, "Wolf Hunt"),
     line(types.QuestPlayer, "Meadow"), line(types.QuestObjective, "Wolves: 5/8") })
 equal(text(), nil, "A party member whose name starts with yours is not you")
+function RegionalUniqueNamesEnabled() return true end
+function UnitNameUnmodified() return "Me", "Casualwarden" end
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Me Casualwarden"), line(types.QuestObjective, "Wolves: 2/8"),
+    line(types.QuestPlayer, "Me Ashmoon"), line(types.QuestObjective, "Wolves: 5/8") })
+equal(text(), "2/8", "Hidden surnames still distinguish players with the same first name")
+function UnitNameUnmodified() return "Me Casualwarden" end
+equal(text(), "2/8", "Joined surnames also distinguish players")
+RegionalUniqueNamesEnabled, UnitNameUnmodified = nil, nil
+equal(text(), nil, "A first name alone cannot identify two players with different surnames")
+function GetNormalizedRealmName() return "HomeRealm" end
+prepare({ line(types.QuestTitle, "Wolf Hunt"),
+    line(types.QuestPlayer, "Me-OtherRealm"), line(types.QuestObjective, "Wolves: 5/8"),
+    line(types.QuestPlayer, "Me-HomeRealm"), line(types.QuestObjective, "Wolves: 3/8") })
+equal(text(), "3/8", "Only the player's own realm counts")
+GetNormalizedRealmName = nil
+function GetRealmName() return "Home Realm" end
+equal(text(), "3/8", "Realm names with spaces match the compact tooltip suffix")
+GetRealmName = nil
+equal(text(), nil, "Unknown realm does not match arbitrary realm suffixes")
 UnitName = nil
 prepare(quest("Wolf Hunt", "Speak to the scout"), nil,
     { [100] = { { text = "Speak to the scout", finished = false } } })

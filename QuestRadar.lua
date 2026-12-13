@@ -78,16 +78,31 @@ end
 -- In a group the tooltip lists each player's progress under their name, your
 -- own included. Only your own section counts. WoW Forever adds a surname after
 -- the name ("Soren Casualwarden"); other realms add "-Realm".
-local function playerName()
-    if type(UnitName) ~= "function" then return nil end
-    local ok, name = pcall(UnitName, "player")
-    if ok then return plain(name) end
-end
-
-local function isPlayerLine(text, name)
-    return text ~= nil and name ~= nil and name ~= ""
-        and text:sub(1, #name) == name
-        and (#text == #name or text:find("^[%s%-]", #name + 1) ~= nil)
+local function isPlayerLine(text, name, lines, playerType)
+    if not text or not name or name == "" then return false end
+    if text == name then return true end
+    if text:sub(1, #name + 1) == name .. "-" then
+        local getRealm = GetNormalizedRealmName or GetRealmName
+        if type(getRealm) ~= "function" then return false end
+        local ok, realm = pcall(getRealm)
+        if not ok or not readable(realm) or type(realm) ~= "string" or realm == "" then return false end
+        return text:sub(#name + 2):gsub("%s", "") == realm:gsub("%s", "")
+    end
+    -- If only a first name is available, keep the old surname fallback
+    -- only when the tooltip contains a single matching player.
+    local prefix = name .. " "
+    if name:find(" ", 1, true) or text:sub(1, #prefix) ~= prefix or text:find("-", 1, true) then
+        return false
+    end
+    for _, line in ipairs(lines) do
+        if field(line, "type") == playerType then
+            local other = plain(field(line, "leftText"))
+            if other and other ~= text and (other == name or other:sub(1, #prefix) == prefix) then
+                return false
+            end
+        end
+    end
+    return true
 end
 
 -- A text-only client needs an exact match with our own objective text. Yellow
@@ -120,7 +135,7 @@ function SQOL.QuestRadar_GetProgressText(unit)
     local titleType, objectiveType, playerType = types.QuestTitle, types.QuestObjective, types.QuestPlayer
     local questID, partySection
     local labels, seen, count = {}, {}, 0
-    local myName = playerName()
+    local myName
     for _, line in ipairs(lines) do
         local lineType = field(line, "type")
         local text = plain(field(line, "leftText"))
@@ -128,7 +143,8 @@ function SQOL.QuestRadar_GetProgressText(unit)
         if (titleType and lineType == titleType) or (text and untyped and titles[text]) then
             questID, partySection = titles[text], false
         elseif playerType and lineType == playerType then
-            partySection = not isPlayerLine(text, myName)
+            if myName == nil then myName = plain(SQOL.GetPlayerName()) or false end
+            partySection = not isPlayerLine(text, myName, lines, playerType)
         elseif questID and not partySection and text and text ~= "" then
             local typedObjective = objectiveType and lineType == objectiveType
             local completed, completionReadable = field(line, "completed")

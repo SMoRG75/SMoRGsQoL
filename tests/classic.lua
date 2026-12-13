@@ -137,7 +137,7 @@ AcceptQuest, CompleteQuest, GetQuestReward = questCall('accept'), questCall('com
 
 local sqol = {}
 for line in io.lines('SMoRGsQoL.toc') do
-    local file = line:match('^([^#].-%.lua)%s*$')
+    local file = line:gsub('\\', '/'):match('^([^#].-%.lua)%s*$')
     if file and not file:find('^Libs[\\/]') then assert(loadfile(file))('SMoRGsQoL', sqol) end
 end
 local function fire(event, ...)

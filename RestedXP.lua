@@ -90,10 +90,14 @@ local function readProfessions()
     if type(professions) == "function" and type(professionInfo) == "function" then
         local ok, first, second = pcall(professions)
         if ok then
-            for _, index in ipairs({ first, second }) do
+            -- The first slot can be empty while the second is still occupied.
+            local function readSlot(index)
+                if not SQOL.CanUseValue(index) or index == nil then return end
                 local found, name, icon, rank, maxRank = pcall(professionInfo, index)
                 if found then addProfession(list, name, icon, rank, maxRank) end
             end
+            readSlot(first)
+            readSlot(second)
         end
     end
     if #list > 0 then return list end
@@ -131,25 +135,6 @@ local function readProfessions()
     return list
 end
 
--- WoW Forever names have a surname, which UnitName leaves out while the
--- "show surname" setting is off; UnitNameUnmodified returns it either way, as
--- its second value or already joined to the name.
-local function playerName()
-    if call(rawget(_G, "RegionalUniqueNamesEnabled")) then
-        local fn = rawget(_G, "UnitNameUnmodified")
-        local ok, name, surname = false, nil, nil
-        if type(fn) == "function" then ok, name, surname = pcall(fn, "player") end
-        if ok and SQOL.CanUseValue(name) and type(name) == "string" and name ~= "" then
-            if SQOL.CanUseValue(surname) and type(surname) == "string" and surname ~= ""
-                and not name:find(" ", 1, true) then
-                return name .. " " .. surname
-            end
-            return name
-        end
-    end
-    return call(UnitName, "player")
-end
-
 -- While logging out (and early in a login) the client reports no XP to the
 -- next level and no professions, so those readings never replace saved ones;
 -- the professions may only empty out when the skill list itself changes.
@@ -169,7 +154,7 @@ local function save(event)
     local professions = readProfessions()
     local entry = db.chars[playerKey] or {}
     db.chars[playerKey] = entry
-    entry.name = playerName() or entry.name
+    entry.name = SQOL.GetPlayerName() or entry.name
     entry.realm = call(GetRealmName) or entry.realm
     local ok, _, classFile = pcall(UnitClass, "player")
     if ok and SQOL.CanUseValue(classFile) and type(classFile) == "string" then

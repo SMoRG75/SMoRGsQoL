@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.11.2] - 2026-12-13
+
+### Fixed
+
+- **Offer to equip upgrades** checks the item again when you click **Yes**. If you have already equipped something better or Pawn no longer recommends the item, the offer closes without equipping it.
+- **Reset** restores Blizzard's information messages, damage text font and other active UI settings immediately when you use `/sqol reset`.
+- **Smart Quest Radar** distinguishes group members who share your first name by checking surnames on WoW Forever and realm names in cross-realm groups.
+- **Thank players who buff you** drops queued thanks if you are in combat or inside an instance when you press a key.
+- **Characters Summary** shows the second primary profession even if the first slot is empty.
+
 ## [1.11.1] - 2026-12-08
 
 ### Fixed
