@@ -272,4 +272,11 @@ Draw-Shot $g 'forever-rep.png' 460 660 1000 360 3.0 'Reputation with percentage 
 Draw-Footer $g
 Save-Slide $s '09-wow-forever.png'
 
+# 10. Characters Summary
+$s = New-Canvas; $g = $s[1]
+Draw-Header $g 'All your characters' 'Level, professions, gold and rested XP for every character on the account.'
+Draw-Shot $g 'characters-summary.png' 100 250 1720 760 1.8 'Gold totals for each faction, and when each character is fully rested'
+Draw-Footer $g
+Save-Slide $s '10-characters-summary.png'
+
 $background.Dispose(); $logo.Dispose()

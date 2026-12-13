@@ -64,3 +64,9 @@ header); the source screenshots are in `screenshots/`.
 **Title:** Also in WoW Forever
 
 **Description:** The same features in WoW Forever, placed to fit its interface.
+
+## 10. 10-characters-summary.png
+
+**Title:** All your characters
+
+**Description:** The Characters Summary lists every character on the account with its faction, level, two primary professions, gold and rested XP, plus the Alliance and Horde gold totals. Each character is saved when you log in, and the window estimates the rest the others have built up since. Open it from the options window or with /sqol chars. Retail and WoW Forever.
