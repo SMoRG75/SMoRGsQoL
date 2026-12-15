@@ -1,0 +1,11 @@
+version = 1
+name = "SMoRGsQoL"
+
+[setup]
+script = ""
+
+[[actions]]
+name = "Test all Lua files"
+icon = "test"
+command = "powershell.exe -NoProfile -File tests/Test-Local.ps1"
+platform = "win32"
