@@ -2,11 +2,14 @@
 
 ## Nye addon-funktioner — prioriteret plan
 
-- [x] **1. Adventure Recap — implementeret**
+- [x] **1. Adventure Recap — udgivet i 1.3.0**
   - Flytbart sessionsvindue med afsluttede quests, world quests, optjent reputation og registreret spilletid.
   - Gemmer den aktuelle og den foregående session pr. karakter; `/reload` fortsætter sessionen.
   - Implementeret i `SessionRecap.lua` og committet på `master` som `12047f8`.
-  - Vinduet er gennemgået i Retail og WoW Forever; automatiske tests består. Fuld funktionel validering i begge klienter er fortsat et krav før release.
+  - Udgivet i [version 1.3.0](CHANGELOG.md#130---2026-10-20) den 20. oktober 2026.
+  - Vinduets visning er bekræftet i Retail og WoW Forever.
+  - `tests/recap.lua` simulerer bl.a. questaflevering, reputation, spilletid, `/reload` og nyt login. Testen består.
+  - [ ] Fuld funktionstest i begge klienter er ikke dokumenteret. Kontrollér tællerne ved questaflevering, reputation og spilletid, at `/reload` bevarer sessionen, og at `/sqol recap last` viser den foregående session efter nyt login.
 
 - [x] **2. Smart Reputation Memory — implementeret, afprøvet i Retail**
   - Én foretrukken faction pr. karakter. Auto-watch viser midlertidige reputation-gevinster og vender tilbage efter 10 sekunder uden nye gevinster.
