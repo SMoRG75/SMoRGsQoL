@@ -1,0 +1,230 @@
+-- Standalone UI simulation. No live client or combat protection is emulated.
+local frames, combat, target, hp = {}, false, "Soren", 75
+local function widget()
+    local w = { events = {}, alpha = .8, flags = "", shown = true, masks = {} }
+    function w:RegisterEvent(e) self.events[e] = true end
+    function w:RegisterUnitEvent(e, ...)
+        assert(select("#", ...) <= 4, "Too many units")
+        self.events[e] = { ... }
+    end
+    function w:UnregisterEvent(e) self.events[e] = nil end
+    function w:UnregisterAllEvents() self.events = {} end
+    function w:SetScript(_, handler) self.handler = handler end
+    function w:Hide() self.shown = false end
+    function w:Show() self.shown = true end
+    function w:CreateTexture() return widget() end
+    w.CreateMaskTexture, w.CreateFontString = w.CreateTexture, w.CreateTexture
+    function w:AddMaskTexture(mask) assert(not self.masks[mask]); self.masks[mask] = true end
+    function w:RemoveMaskTexture(mask) assert(self.masks[mask]); self.masks[mask] = nil end
+    function w:SetAlpha(a) self.alpha = a end
+    function w:GetAlpha() return self.alpha end
+    function w:SetText(value) self.text = value end
+    function w:GetText() return self.text end
+    function w:GetStringHeight() return 12 end
+    function w:IsTruncated() return self.truncated end
+    function w:SetFormattedText(fmt, ...) self.text = string.format(fmt, ...) end
+    function w:GetFrameLevel() return 5 end
+    function w:GetFont() return "font", 11, self.flags end
+    function w:SetFont(_, _, flags) self.flags = flags end
+    function w:GetTextColor() return .4, .5, .6, 1 end
+    function w:SetTextColor(r, g, b) self.r, self.g, self.b = r, g, b end
+    w.GetVertexColor, w.SetVertexColor = w.GetTextColor, w.SetTextColor
+    function w:SetStatusBarTexture(path) self.fill = widget(); self.fill:SetTexture(path) end
+    function w:GetStatusBarTexture() return self.fill end
+    function w:GetAtlas() return self.atlas end
+    function w:SetAtlas(v) self.atlas = v end
+    function w:GetTexture() return self.path end
+    function w:SetTexture(path) self.path = path; self.atlas = nil end
+    function w:SetValue(n) self.value = n end
+    function w:SetMinMaxValues(_, max) self.max = max end
+    for _, key in ipairs({ "SetPoint", "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
+        "SetSize", "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord", "SetStatusBarColor" }) do
+        w[key] = function() end
+    end
+    function w:EnableMouse(value) assert(not value) end
+    return w
+end
+function CreateFrame(_, _, parent)
+    local f = widget()
+    f.parent = parent
+    frames[#frames+1] = f
+    return f
+end
+function hooksecurefunc(obj, key, hook)
+    local old = assert(obj[key])
+    obj[key] = function(...) old(...); hook(...) end
+end
+local function fire(event, ...)
+    for _, f in ipairs(frames) do
+        local units = f.events[event]
+        if units == true then
+            f.handler(f, event, ...)
+        elseif units then
+            for _, unit in ipairs(units) do
+                if unit == (...) then f.handler(f, event, ...) end
+            end
+        end
+    end
+end
+function UnitExists(unit) return unit ~= "target" or target ~= nil end
+function UnitName(unit) if unit == "target" then return target end return "Soren" end
+function UnitLevel() return 2 end
+function SetPortraitTexture(t, unit) t.unit = unit end
+function UnitHealthMax() return 100 end
+function UnitHealth() return hp end
+function UnitPowerType() return 0, "MANA" end
+function UnitPowerMax() return 25 end
+function UnitPower() return 10 end
+function InCombatLockdown() return combat end
+C_Timer = { After = function(_, fn) fn() end }
+local ns = { ADDON_NAME = "SMoRGsQoL", DB = {}, CanUseValue = function() return true end,
+    UpdatePlayerFrameIlvlAnchor = function() end }
+for _, file in ipairs({ "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
+    assert(loadfile(file))("SMoRGsQoL", ns)
+end
+local function toggle(key, on)
+    ns.DB[key] = on
+    ns.DarkUI.Apply(key)
+end
+local function fixed()
+    local object = widget()
+    object.SetPoint = function() error("Edit Mode anchors must not change") end
+    return object
+end
+PlayerFrame, TargetFrame, FocusFrame = fixed(), fixed(), fixed()
+PlayerFrame.PlayerFrameContainer = widget()
+TargetFrame.TargetFrameContent = { TargetFrameContentMain = { HealthBarsContainer = widget() } }
+TargetFrame.totFrame = fixed()
+MainActionBar, ActionButton1 = fixed(), fixed()
+ActionButton1.icon, ActionButton1.NormalTexture = widget(), widget()
+ActionButton1.TextOverlayContainer = { HotKey = widget() }
+MainActionBar.EndCaps = widget()
+fire("PLAYER_ENTERING_WORLD")
+assert(not ns.DarkPlayerFrame and MainActionBar.EndCaps.alpha == .8)
+combat = true
+toggle("DarkUnitFrames", true)
+toggle("DarkActionBars", true)
+assert(not ns.DarkPlayerFrame and not next(ActionButton1.icon.masks))
+combat = false
+fire("PLAYER_REGEN_ENABLED")
+local panel = assert(ns.DarkPlayerFrame)
+assert(panel.name.text == "2 | Soren" and panel.percent.text == "75%" and panel.power.value == 10)
+assert(PlayerFrame.PlayerFrameContainer.alpha == 0 and MainActionBar.EndCaps.alpha == 0)
+assert(next(ActionButton1.icon.masks) and ActionButton1.TextOverlayContainer.HotKey.flags == "OUTLINE")
+local count = #frames
+fire("EDIT_MODE_LAYOUTS_UPDATED")
+assert(count == #frames, "Refresh must reuse existing art")
+local targetPanel
+for _, f in ipairs(frames) do if f.parent == TargetFrame then targetPanel = f end end
+target = nil
+fire("PLAYER_TARGET_CHANGED")
+assert(not targetPanel.shown)
+target = "New"
+fire("PLAYER_TARGET_CHANGED")
+assert(targetPanel.shown and targetPanel.name.text == "2 | New")
+-- Pass the restricted value directly to the bar. Arithmetic on it would fail.
+hp, CurveConstants = {}, { ScaleTo100 = {} }
+function UnitHealthPercent(_, _, scale) assert(scale == CurveConstants.ScaleTo100); return 42 end
+fire("UNIT_HEALTH", "player")
+assert(panel.health.value == hp and panel.percent.text == "42%")
+toggle("DarkUnitFrames", false)
+assert(not ns.DarkPlayerFrame and not panel.shown and PlayerFrame.PlayerFrameContainer.alpha == .8)
+assert(MainActionBar.EndCaps.alpha == 0)
+toggle("DarkActionBars", false)
+assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
+assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
+toggle("DarkQuestTracker", true)
+ObjectiveTrackerFrame = fixed()
+ObjectiveTrackerFrame.NineSlice = widget()
+function ObjectiveTrackerFrame:Update() end
+local block = { HeaderText = widget(), usedLines = {} }
+block.id = 42
+block.HeaderText:SetText("A New Threat")
+C_QuestLog = {
+    GetLogIndexForQuestID = function(id) assert(id == 42); return 1 end,
+    GetNumQuestLogEntries = function() return 4, 3 end,
+    GetMaxNumQuestsCanAccept = function() return 40 end,
+}
+function ns.GetQuestLogInfo(index) assert(index == 1); return { level = 2 } end
+QuestObjectiveTracker = { Header = widget(), usedBlocks = { Quest = { block } } }
+QuestObjectiveTracker.Header.Text = widget()
+local count = widget()
+function QuestObjectiveTracker.Header:CreateFontString() return count end
+fire("ADDON_LOADED", "Blizzard_ObjectiveTracker")
+assert(ObjectiveTrackerFrame.NineSlice.alpha == 0 and QuestObjectiveTracker.Header.Text.r == 1)
+assert(count.text == "3/40" and block.HeaderText.text == "[2] A New Threat")
+local completed = widget()
+block.usedLines.QuestComplete = { Text = completed }
+ObjectiveTrackerFrame:Update()
+assert(block.HeaderText.text == "[2] A New Threat", "No duplicate level")
+block.HeaderText:SetText("A long quest title")
+block.HeaderText.truncated = true
+ObjectiveTrackerFrame:Update()
+assert(block.HeaderText.text == "A long quest title")
+block.HeaderText.truncated = false
+ObjectiveTrackerFrame:Update()
+assert(completed.g == 1 and completed.flags == "OUTLINE")
+toggle("DarkQuestTracker", false)
+assert(not count.shown and block.HeaderText.text == "A long quest title")
+assert(ObjectiveTrackerFrame.NineSlice.alpha == .8 and completed.g == .5 and completed.flags == "")
+toggle("DarkDamageMeter", true)
+local window = fixed()
+window.MinimizeContainer = fixed()
+window.MinimizeContainer.Background = widget()
+function window:InitEntry() end
+DamageMeter = { ForEachSessionWindow = function(_, visit) visit(window) end }
+fire("ADDON_LOADED", "Blizzard_DamageMeter")
+local entry = { StatusBar = widget() }
+entry.StatusBar:SetStatusBarTexture("stock")
+local fill = entry.StatusBar.fill
+fill:SetAtlas("original")
+function entry:SetStatusBarColor(color) self.statusBarColor = color; fill:SetVertexColor(color:GetRGB()) end
+window:InitEntry(entry)
+assert(fill.path:find("DarkSilver", 1, true) and window.MinimizeContainer.Background.alpha == 0)
+entry:SetStatusBarColor({ GetRGB = function() return .7, .1, .2 end })
+assert(fill.r == 1 and fill.g == 1, "Recycled meter row keeps the silver tint")
+toggle("DarkDamageMeter", false)
+assert(fill.atlas == "original" and fill.r == .7 and window.MinimizeContainer.Background.alpha == .8)
+window:InitEntry(entry)
+assert(fill.atlas == "original", "Disabled hooks must leave new rows alone")
+
+-- A status container can be reassigned to Honor after a fade. Its frame and
+-- pooled dividers are shared, but its background and rested fill are not.
+local function progress()
+    local bar = fixed()
+    bar.StatusBar = fixed()
+    bar.StatusBar.Background = widget()
+    bar.StatusBar:SetStatusBarTexture("native")
+    bar.ExhaustionLevelFillBar = widget()
+    return bar
+end
+local xp, rep, honor, legacy = progress(), progress(), progress(), progress()
+local slot = { bars = { xp, rep, honor }, BarFrameTexture = widget(), current = 1 }
+local dividers = { [widget()] = true }
+local first = next(dividers)
+slot.HorizontalDividersPool = { EnumerateActive = function() return pairs(dividers) end }
+function slot:GetShownBar() return self.bars[self.current] end
+function slot:ApplyPendingBarToShow(index) self.current = index end
+function slot:UpdateDividers(divider) dividers[divider] = true end
+StatusTrackingBarManager = { barContainers = { slot }, bars = { legacy } }
+StatusTrackingBarInfo = { BarsEnum = { Experience = 1, Reputation = 2, Honor = 3 } }
+toggle("DarkProgressBars", true)
+assert(slot.BarFrameTexture.alpha == 0 and first.alpha == 0)
+assert(xp.StatusBar.Background.alpha == 0 and rep.StatusBar.Background.alpha == 0)
+assert(legacy.StatusBar.Background.alpha == 0 and honor.StatusBar.Background.alpha == .8)
+assert(xp.StatusBar.fill.path == "native" and xp.ExhaustionLevelFillBar.alpha == .8)
+local extra = widget()
+slot:UpdateDividers(extra)
+assert(extra.alpha == 0)
+slot:ApplyPendingBarToShow(3)
+assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
+slot:ApplyPendingBarToShow(2)
+assert(slot.BarFrameTexture.alpha == 0 and extra.alpha == 0)
+local size = #frames
+fire("EDIT_MODE_LAYOUTS_UPDATED")
+assert(#frames == size)
+toggle("DarkProgressBars", false)
+slot:ApplyPendingBarToShow(1)
+assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
+assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)
+print("PASS: dark UI, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")

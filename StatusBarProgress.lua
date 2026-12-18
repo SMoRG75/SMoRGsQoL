@@ -1,5 +1,5 @@
 -- Color the current value and append reputation progress/status. Let Blizzard
--- calculate renown, friendship, paragon and capped values and own bar visuals.
+-- calculate renown, friendship, paragon and capped values and animate the fill.
 local _, SQOL = ...
 local L = SQOL.L
 local hooked = {}
@@ -102,23 +102,96 @@ local function Attach(bar, isReputation)
     Apply(bar, bar.OverlayFrame.Text:GetText())
 end
 
-function SQOL.RefreshStatusBarProgress()
+local function ForEachBarSet(visit)
     local manager = StatusTrackingBarManager
     local enums = StatusTrackingBarInfo and StatusTrackingBarInfo.BarsEnum
-    if manager and enums then
-        -- Current Retail has one set of bars per container; older layouts keep
-        -- their bars directly on the manager.
-        local function AttachBars(bars)
-            if bars then
-                Attach(bars[enums.Experience])
-                Attach(bars[enums.Reputation], true)
-            end
-        end
-        AttachBars(manager.bars)
-        for _, container in ipairs(manager.barContainers or {}) do
-            AttachBars(container.bars)
+    if not manager or not enums then return end
+    local function Visit(owner)
+        local bars = owner.bars
+        if bars then visit(owner, bars[enums.Experience], bars[enums.Reputation]) end
+    end
+    Visit(manager)
+    for _, container in ipairs(manager.barContainers or {}) do Visit(container) end
+end
+
+local UI = SQOL.DarkUI
+local skins, containers = {}, {}
+local dark = false
+
+-- Only change the backdrop and frame. The animated fill, rested prediction,
+-- hover target and text still belong to Blizzard.
+local function SkinBar(bar)
+    if not bar or not bar.StatusBar or (bar.IsForbidden and bar:IsForbidden()) then return end
+    local skin = skins[bar]
+    if not skin then
+        skin = {
+            background = UI.Panel(bar, bar.StatusBar, false, 1, true),
+            rim = UI.Panel(bar, bar.StatusBar, true, 1, true),
+            art = {},
+        }
+        skins[bar] = skin
+    end
+    UI.Fade(skin.art, bar.StatusBar.Background)
+    skin.background:Show()
+    skin.rim:Show()
+end
+
+-- The same slot can later display Honor or another unrelated bar. Restore
+-- shared art on that transition, including dividers returned to the pool.
+local function RefreshContainer(owner)
+    local saved = containers[owner]
+    local enums = StatusTrackingBarInfo.BarsEnum
+    local xp, rep = owner.bars[enums.Experience], owner.bars[enums.Reputation]
+    local shown = owner.GetShownBar and owner:GetShownBar()
+    if not dark or (owner.GetShownBar and not (shown and (shown == xp or shown == rep))) then
+        UI.Restore(saved)
+        return
+    end
+    UI.Fade(saved, owner.BarFrameTexture)
+    local pool = owner.HorizontalDividersPool
+    if pool and pool.EnumerateActive then
+        for divider in pool:EnumerateActive() do
+            UI.Fade(saved, divider.BarDividerTexture or divider)
         end
     end
+end
+
+local function SkinBarSet(owner, xp, rep)
+    if not xp and not rep then return end
+    SkinBar(xp)
+    SkinBar(rep)
+    if not containers[owner] then
+        containers[owner] = {}
+        local function Changed()
+            if dark then RefreshContainer(owner) end
+        end
+        if owner.ApplyPendingBarToShow then hooksecurefunc(owner, "ApplyPendingBarToShow", Changed) end
+        if owner.UpdateDividers then hooksecurefunc(owner, "UpdateDividers", Changed) end
+    end
+    RefreshContainer(owner)
+end
+
+if UI then
+    function UI.styles.DarkProgressBars(on)
+        dark = on
+        if on then
+            ForEachBarSet(SkinBarSet)
+        else
+            for _, skin in pairs(skins) do
+                skin.background:Hide()
+                skin.rim:Hide()
+                UI.Restore(skin.art)
+            end
+            for _, saved in pairs(containers) do UI.Restore(saved) end
+        end
+    end
+end
+
+function SQOL.RefreshStatusBarProgress()
+    ForEachBarSet(function(_, xp, rep)
+        Attach(xp)
+        Attach(rep, true)
+    end)
     for bar, state in pairs(hooked) do
         if state.text then Apply(bar, state.text) end
         if bar.UpdateTextVisibility then bar:UpdateTextVisibility() end

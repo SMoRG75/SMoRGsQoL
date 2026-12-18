@@ -373,6 +373,10 @@ function SQOL.OptionsPopup_Open()
         popup = SQOL_Popup_Create()
     end
     if not popup:IsShown() then
+        -- Keep the extra Interface rows and the footer reachable at large UI scales.
+        if not SQOL.IsClassic and UIParent.GetHeight and popup.SetScale then
+            popup:SetScale(math.min(1, UIParent:GetHeight() * .96 / popup:GetHeight()))
+        end
         SQOL_Popup_RestorePosition(popup)
         popup:Show()
     end

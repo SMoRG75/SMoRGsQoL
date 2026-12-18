@@ -168,7 +168,8 @@ local available = {}
 sqol.ForEachOption(function(_, option) available[option.key] = true end)
 for _, key in ipairs({ 'AutoTrack', 'SmartQuestRadar', 'ShowNameplateObjectives',
     'ColorStatusBarProgress', 'ShowLFGProposalTimer', 'ShowTooltipTarget', 'ColorUnitTooltips', 'HideDoneAchievements',
-    'ShowRangeIndicator' }) do
+    'ShowRangeIndicator', 'DarkUnitFrames', 'DarkActionBars', 'DarkQuestTracker', 'DarkDamageMeter',
+    'DarkProgressBars' }) do
     assert(not available[key], key .. ' must be hidden in Classic Era')
 end
 -- Options turned on before they were hidden are switched off at login.

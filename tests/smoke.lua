@@ -182,6 +182,8 @@ assert(not sqol.DB.ShowItemLevel and not sqol.DB.ShowMovementSpeed)
 assert(not sqol.DB.ColorProgress and not sqol.DB.ColorStatusBarProgress)
 assert(not sqol.DB.ShowTooltipTarget)
 assert(not sqol.DB.SmartQuestRadar, 'Radar defaults off and both slash commands toggle it')
+assert(not sqol.DB.DarkUnitFrames and not sqol.DB.DarkActionBars
+    and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter and not sqol.DB.DarkProgressBars)
 assert(sqol.iLvlHolder and not sqol.iLvlHolder:IsShown())
 
 -- Launcher: LDB object, minimap button (off by default) and addon compartment.
@@ -252,6 +254,13 @@ assert(GameTooltip.lines[1].text == "SMoRG's QoL" and GameTooltip.lines[2].text:
 -- and changes made elsewhere show up while it is open.
 launcher.OnClick(nil, 'LeftButton')
 local popup = SQOL_OptionsPopup
+function UIParent:GetHeight() return 768 end
+function popup:GetHeight() return 860 end
+function popup:SetScale(scale) self.scale = scale end
+popup:Hide()
+sqol.OptionsPopup_Open()
+assert(popup.scale < 1 and popup.scale * popup:GetHeight() <= UIParent:GetHeight())
+UIParent.GetHeight = nil
 assert(popup and popup:IsShown() and UISpecialFrames[1] == 'SQOL_OptionsPopup')
 local popupControls, expectedControls = {}, 0
 sqol.ForEachOption(function() expectedControls = expectedControls + 1 end)
@@ -366,6 +375,11 @@ assert(xpBar.OverlayFrame.Text:IsShown() and repBar.OverlayFrame.Text:IsShown())
 xpBar.textLocked = true; xpBar:UpdateTextVisibility()
 xpBar.textLocked = false; xpBar:UpdateTextVisibility()
 assert(xpBar.OverlayFrame.Text:IsShown(), 'Forever text survives mouse leave')
+SlashCmdList.SQOL('darkxp')
+assert(sqol.DB.DarkProgressBars and sqol.DB.ColorStatusBarProgress)
+assert(plainRep() == 'Avengers of Hyjal 6000 / 12000 · 50.0% left · Honored')
+SlashCmdList.SQOL('darkrep')
+assert(not sqol.DB.DarkProgressBars and xpBar.OverlayFrame.Text:IsShown())
 sqol.SetOption('ColorStatusBarProgress', false)
 assert(repBar.OverlayFrame.Text.text == 'Avengers of Hyjal 6000 / 12000')
 assert(not repBar.OverlayFrame.Text:IsShown(), 'Disabling the option restores Blizzard visibility')
@@ -1235,7 +1249,12 @@ SlashCmdList.SQOL('damagefont')
 SlashCmdList.SQOL('cursor')
 assert(sqol.DB.ColorProgress and not UIErrorsFrame.events.UI_INFO_MESSAGE)
 assert(DAMAGE_TEXT_FONT:find('trashhand', 1, true) and sqol.CursorShakeFrame.scripts.OnUpdate)
+SlashCmdList.SQOL('darkbars')
+SlashCmdList.SQOL('darkquests')
+SlashCmdList.SQOL('darkmeter')
+assert(sqol.DB.DarkActionBars and sqol.DB.DarkQuestTracker and sqol.DB.DarkDamageMeter)
 SlashCmdList.SQOL('reset')
+assert(not sqol.DB.DarkActionBars and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter)
 assert(not sqol.DB.ColorProgress and UIErrorsFrame.events.UI_INFO_MESSAGE, 'Reset restores Blizzard info messages')
 assert(DAMAGE_TEXT_FONT == 'Fonts\\FRIZQT__.TTF', 'Reset restores the damage font')
 assert(not sqol.CursorShakeFrame.scripts.OnUpdate, 'Reset stops cursor shake detection')

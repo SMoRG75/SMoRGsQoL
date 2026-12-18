@@ -53,6 +53,7 @@ function SQOL.Init(reset)
         SQOL.BuffThanks_OnOptionChanged()
         SQOL.UpgradePrompt_OnOptionChanged()
         SQOL.WowheadLinks_OnOptionChanged()
+        if SQOL.DarkUI then SQOL.DarkUI.Refresh() end
         if SQOL.iLvlHolder then SQOL.iLvlHolder:Hide() end
         SQOL.FloatingGains_Hide()
         SQOL.FloatingText_StopMoving()
@@ -481,6 +482,9 @@ function SQOL.ApplyOption(key)
     elseif key == "SquareMinimap" then
         SQOL.SquareMinimap_Apply()
 
+    elseif SQOL.DarkUI and SQOL.DarkUI.styles[key] then
+        SQOL.DarkUI.Apply(key)
+
     elseif key == "ShowRangeIndicator" then
         SQOL.RangeIndicator_OnOptionChanged()
 
@@ -552,6 +556,11 @@ local SQOL_COMMANDS = {
       run = function() SQOL.OptionsPopup_Toggle() end },
     { names = { "minimap", "mm" }, key = "ShowMinimapButton" },
     { names = { "squareminimap", "sqm" }, key = "SquareMinimap" },
+    { names = { "darkunits" }, key = "DarkUnitFrames" },
+    { names = { "darkbars" }, key = "DarkActionBars" },
+    { names = { "darkquests" }, key = "DarkQuestTracker" },
+    { names = { "darkmeter" }, key = "DarkDamageMeter" },
+    { names = { "darkxp", "darkrep" }, key = "DarkProgressBars" },
     { names = { "autotrack", "at" }, key = "AutoTrack" },
     { names = { "color", "col" }, key = "ColorProgress" },
     { names = { "nameplate", "np" }, key = "ShowNameplateObjectives" },
@@ -753,6 +762,7 @@ f:SetScript("OnEvent", function(self, event, ...)
         SQOL.WowheadLinks_OnOptionChanged()
         SQOL.ForeverQuests_OnOptionChanged()
         SQOL.SquareMinimap_Apply()
+        if SQOL.DarkUI then SQOL.DarkUI.Refresh() end
         if SQOL.DB.ShowSplash then
             SQOL_Splash()
         end

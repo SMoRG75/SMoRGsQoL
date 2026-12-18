@@ -61,6 +61,9 @@ UpgradePrompt.lua
 SessionRecap.lua
 RestedXP.lua
 Countdowns.lua
+DarkUI.lua
+DarkUnits.lua
+DarkPanels.lua
 SMoRGsQoL.lua
 Options.lua
 OptionsPopup.lua

@@ -215,7 +215,9 @@ function SQOL.UpdatePlayerFrameIlvlAnchor()
     local classicFrame = SQOL.IsForever or SQOL.IsClassic
     local classicHealthBar = classicFrame and SQOL_GetPlayerHealthBarFrame(playerFrame)
 
-    if classicHealthBar and classicHealthBar.GetCenter then
+    if SQOL.DarkPlayerFrame then
+        SQOL.iLvlHolder:SetPoint("BOTTOMRIGHT", SQOL.DarkPlayerFrame, "TOPRIGHT", 0, 3)
+    elseif classicHealthBar and classicHealthBar.GetCenter then
         -- Classic player frame: above the name box like in Retail, right-aligned
         -- with the bars. The box sits right on top of the health bar, so clear its
         -- height. The holder lives on UIParent, so convert the offset to follow

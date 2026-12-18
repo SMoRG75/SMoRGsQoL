@@ -42,6 +42,13 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
 
 **Interface**
+- **Dark UI** — five independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other four options are under **Interface**.
+  - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
+  - `/sqol darkunits` — square portraits, level, name, silver health bar, health percentage and a thin resource bar for player, target and focus. Target-of-target frames show a compact name and health bar.
+  - `/sqol darkbars` — rounded action buttons, dark empty slots and outlined key bindings. Edit Mode still controls bar placement, rows, spacing and visibility.
+  - `/sqol darkquests` — a translucent objective tracker with warm headings and colored quest titles. Blizzard controls the quest list, grouping and buttons.
+  - `/sqol darkmeter` — dark panels and silver rows on Blizzard's built-in damage meter. Enable the meter in the game settings to see it.
+  - The skins use Blizzard's frames. Disable any other addon module replacing the same frames before testing. Restart the game after installing the new files.
 - 🎯 **Target in unit tooltips** — who the unit is targeting, with a red `You` when it is you.
 - 🎨 **Colorful unit tooltips**.
 - 🔗 **Wowhead links** and the **Show web link** key binding.
