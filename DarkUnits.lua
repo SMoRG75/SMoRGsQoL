@@ -5,6 +5,7 @@ local UI = SQOL.DarkUI
 if not UI then return end
 
 local skins, original = {}, {}
+local hiddenLayers = {}
 local events, targets = CreateFrame("Frame"), CreateFrame("Frame")
 local enabled = false
 
@@ -27,9 +28,8 @@ local function Bar(parent, mask, texture)
 end
 
 local function Build(frame, unit, small)
-    local player = unit == "player"
+    local portraitLeft = unit == "player" or small
     local height = small and 29 or (unit == "focus" and 48 or 52)
-    local face = small and 0 or height
     local panel = CreateFrame("Frame", nil, frame)
     panel:EnableMouse(false)
     panel:SetPoint("LEFT", frame, "LEFT", 5, 0)
@@ -40,13 +40,13 @@ local function Build(frame, unit, small)
     bg:SetAllPoints()
     bg:SetColorTexture(.075, .074, .09, 1)
     bg:AddMaskTexture(mask)
-    local left, right = player and face or 0, player and 0 or face
+    local left, right = portraitLeft and height or 0, portraitLeft and 0 or height
+    local portrait = panel:CreateTexture(nil, "ARTWORK")
+    portrait:SetSize(height, height)
+    portrait:SetPoint(portraitLeft and "LEFT" or "RIGHT")
+    portrait:AddMaskTexture(mask)
+    panel.portrait = portrait
     if not small then
-        local portrait = panel:CreateTexture(nil, "ARTWORK")
-        portrait:SetSize(face, face)
-        portrait:SetPoint(player and "LEFT" or "RIGHT")
-        portrait:AddMaskTexture(mask)
-        panel.portrait = portrait
         panel.power = Bar(panel, mask, "Interface\\Buttons\\WHITE8X8")
         panel.power:SetPoint("BOTTOMLEFT", left, 0)
         panel.power:SetPoint("BOTTOMRIGHT", -right, 0)
@@ -71,6 +71,20 @@ local function Build(frame, unit, small)
     return panel
 end
 
+-- Blizzard animates the status texture's alpha every frame and recolors the
+-- target name background on faction changes. Suppress their draw layers on
+-- the stock main frames only, leaving child resources and sibling auras live.
+local function HideLayer(main, texture, layer)
+    if not texture or hiddenLayers[main] then return end
+    if main.DisableDrawLayer and main.EnableDrawLayer then
+        layer = texture.GetDrawLayer and texture:GetDrawLayer() or layer
+        main:DisableDrawLayer(layer)
+        hiddenLayers[main] = layer
+    else
+        UI.Fade(original, texture)
+    end
+end
+
 local function HideStock(frame, unit, small)
     local player = unit == "player"
     local content = frame.PlayerFrameContent or frame.TargetFrameContent
@@ -82,12 +96,22 @@ local function HideStock(frame, unit, small)
         UI.Fade(original, main.LevelBackgroundCircle)
         UI.Fade(original, main.LevelText)
         UI.Fade(original, main.Name)
-        UI.Fade(original, main.ReputationColor)
-        UI.Fade(original, main.StatusTexture)
+        if player then
+            HideLayer(main, main.StatusTexture, "OVERLAY")
+            UI.Fade(original, main.HitIndicator)
+        else
+            HideLayer(main, main.ReputationColor, "BACKGROUND")
+        end
     end
     if player then
         UI.Fade(original, PlayerName)
         UI.Fade(original, PlayerLevelText)
+        local context = content and content.PlayerFrameContentContextual
+        if context then
+            UI.Fade(original, context.AttackIcon)
+            UI.Fade(original, context.PlayerPortraitCornerIcon)
+            UI.Fade(original, context.PlayerRestLoop)
+        end
     end
     if small or not main then
         for _, key in ipairs({ "Portrait", "FrameTexture", "Name", "HealthBar", "ManaBar",
@@ -115,6 +139,11 @@ end
 
 local function UpdatePower(panel, unit)
     if not panel.power then return end
+    local max = UnitPowerMax(unit)
+    if SQOL.CanUseValue(max) and (not max or max <= 0) then
+        panel.power:Hide()
+        return
+    end
     local kind, token = UnitPowerType(unit)
     local color
     if PowerBarColor and SQOL.CanUseValue(token) and SQOL.CanUseValue(kind) then
@@ -125,8 +154,9 @@ local function UpdatePower(panel, unit)
     else
         panel.power:SetStatusBarColor(.06, .34, .64)
     end
-    panel.power:SetMinMaxValues(0, UnitPowerMax(unit))
+    panel.power:SetMinMaxValues(0, max)
     panel.power:SetValue(UnitPower(unit))
+    panel.power:Show()
 end
 
 local function UpdateUnit(unit)
@@ -138,8 +168,8 @@ local function UpdateUnit(unit)
     end
     local name = UnitName(unit)
     if SQOL.CanUseValue(name) and not name then name = UNKNOWN or "?" end
-    if panel.portrait then
-        SetPortraitTexture(panel.portrait, unit)
+    SetPortraitTexture(panel.portrait, unit)
+    if panel.percent then
         local level = UnitLevel(unit)
         if SQOL.CanUseValue(level) and level and level > 0 then
             panel.name:SetFormattedText("%d | %s", level, name)
@@ -188,8 +218,12 @@ events:SetScript("OnEvent", function(_, event, unit)
     end
 end)
 
-targets:SetScript("OnEvent", function(_, _, unit)
-    UpdateUnit(unit)
+targets:SetScript("OnEvent", function(_, event, unit)
+    if healthEvents[event] and skins[unit] and UnitExists(unit) then
+        UpdateHealth(skins[unit], unit)
+    else
+        UpdateUnit(unit)
+    end
 end)
 
 function UI.styles.DarkUnitFrames(on)
@@ -209,7 +243,7 @@ function UI.styles.DarkUnitFrames(on)
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
-            for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE" }) do
+            for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE" }) do
                 targets:RegisterUnitEvent(event, "targettarget", "focustarget")
             end
         end
@@ -218,6 +252,10 @@ function UI.styles.DarkUnitFrames(on)
         targets:UnregisterAllEvents()
         for _, panel in pairs(skins) do panel:Hide() end
         UI.Restore(original)
+        for main, layer in pairs(hiddenLayers) do
+            main:EnableDrawLayer(layer)
+            hiddenLayers[main] = nil
+        end
         SQOL.DarkPlayerFrame = nil
     end
     enabled = on

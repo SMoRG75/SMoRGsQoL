@@ -8,6 +8,8 @@ De fire valg under **Interface** og XP-/reputation-bjælkerne under **Reputation
 - [x] WoW Forever — brugeren har den 18. december 2026 godkendt udseendet af XP- og reputation-bjælkerne med centreret tekst og farvede tal.
 - [ ] Retail — kontrollér udseendet af alle fem valg.
 - [ ] Begge klienter — kontrollér opdatering af rested XP og skift mellem XP, reputation og andre bjælker.
+- [x] WoW Forever — brugeren har bekræftet, at rettelsen af kampmarkeringen, målets ressourcebjælke og portrættet på målets mål virker.
+- [ ] Retail — prøv Dark unit frames i kamp. Kontrollér, at den røde ring, skadetal og navnebaggrund er væk, at ressourcebjælken kun vises nederst på mål med ressourcer, og at den lille ramme viser portrættet.
 - [ ] WoW Forever — afprøv klik, menuer, buffs og skift af target/focus i kamp.
 - [ ] Retail — afprøv også unitframes med begrænsede kampdata, køretøjer og skift af ressource.
 - [ ] Begge klienter — kontrollér actionbars med tomme pladser, genvejstaster, cooldowns og skift af side. Placering og størrelse skal følge Edit Mode.

@@ -44,7 +44,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 **Interface**
 - **Dark UI** — five independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other four options are under **Interface**.
   - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
-  - `/sqol darkunits` — square portraits, level, name, silver health bar, health percentage and a thin resource bar for player, target and focus. Target-of-target frames show a compact name and health bar.
+  - `/sqol darkunits` — square portraits, level, name, silver health bar, health percentage and a thin resource bar when the player, target or focus has a resource. Target-of-target and focus-target frames show a compact portrait, name and health bar.
   - `/sqol darkbars` — rounded action buttons, dark empty slots and outlined key bindings. Edit Mode still controls bar placement, rows, spacing and visibility.
   - `/sqol darkquests` — a translucent objective tracker with warm headings and colored quest titles. Blizzard controls the quest list, grouping and buttons.
   - `/sqol darkmeter` — dark panels and silver rows on Blizzard's built-in damage meter. Enable the meter in the game settings to see it.

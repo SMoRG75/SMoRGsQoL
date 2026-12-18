@@ -18,6 +18,8 @@ local function widget()
     function w:RemoveMaskTexture(mask) assert(self.masks[mask]); self.masks[mask] = nil end
     function w:SetAlpha(a) self.alpha = a end
     function w:GetAlpha() return self.alpha end
+    function w:DisableDrawLayer(layer) self.disabled = layer end
+    function w:EnableDrawLayer(layer) if self.disabled == layer then self.disabled = nil end end
     function w:SetText(value) self.text = value end
     function w:GetText() return self.text end
     function w:GetStringHeight() return 12 end
@@ -37,11 +39,12 @@ local function widget()
     function w:SetTexture(path) self.path = path; self.atlas = nil end
     function w:SetValue(n) self.value = n end
     function w:SetMinMaxValues(_, max) self.max = max end
-    for _, key in ipairs({ "SetPoint", "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
+    for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
         "SetSize", "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord", "SetStatusBarColor" }) do
         w[key] = function() end
     end
     function w:EnableMouse(value) assert(not value) end
+    function w:SetPoint(point, ...) self.points = self.points or {}; self.points[point] = { ... } end
     return w
 end
 function CreateFrame(_, _, parent)
@@ -73,7 +76,7 @@ function SetPortraitTexture(t, unit) t.unit = unit end
 function UnitHealthMax() return 100 end
 function UnitHealth() return hp end
 function UnitPowerType() return 0, "MANA" end
-function UnitPowerMax() return 25 end
+function UnitPowerMax(unit) return unit == "target" and target == "Boar" and 0 or 25 end
 function UnitPower() return 10 end
 function InCombatLockdown() return combat end
 C_Timer = { After = function(_, fn) fn() end }
@@ -93,8 +96,17 @@ local function fixed()
 end
 PlayerFrame, TargetFrame, FocusFrame = fixed(), fixed(), fixed()
 PlayerFrame.PlayerFrameContainer = widget()
-TargetFrame.TargetFrameContent = { TargetFrameContentMain = { HealthBarsContainer = widget() } }
+local playerMain, targetMain = widget(), widget()
+playerMain.StatusTexture, playerMain.HitIndicator = widget(), widget()
+function playerMain.StatusTexture:GetDrawLayer() return "OVERLAY", 2 end
+playerMain.AlternatePowerBarArea = widget()
+local context = { AttackIcon = widget(), PlayerPortraitCornerIcon = widget() }
+PlayerFrame.PlayerFrameContent = { PlayerFrameContentMain = playerMain, PlayerFrameContentContextual = context }
+targetMain.HealthBarsContainer, targetMain.ReputationColor = widget(), widget()
+function targetMain.ReputationColor:GetDrawLayer() return "BACKGROUND", 0 end
+TargetFrame.TargetFrameContent = { TargetFrameContentMain = targetMain, TargetFrameContentContextual = widget() }
 TargetFrame.totFrame = fixed()
+FocusFrame.totFrame = fixed()
 MainActionBar, ActionButton1 = fixed(), fixed()
 ActionButton1.icon, ActionButton1.NormalTexture = widget(), widget()
 ActionButton1.TextOverlayContainer = { HotKey = widget() }
@@ -114,14 +126,38 @@ assert(next(ActionButton1.icon.masks) and ActionButton1.TextOverlayContainer.Hot
 local count = #frames
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 assert(count == #frames, "Refresh must reuse existing art")
-local targetPanel
-for _, f in ipairs(frames) do if f.parent == TargetFrame then targetPanel = f end end
+local targetPanel, totPanel, focusTarget
+for _, f in ipairs(frames) do
+    if f.parent == TargetFrame then targetPanel = f end
+    if f.parent == TargetFrame.totFrame then totPanel = f end
+    if f.parent == FocusFrame.totFrame then focusTarget = f end
+end
+-- Combat feedback and reaction changes rewrite the stock textures after login.
+combat = true
+target = "Boar"
+fire("PLAYER_TARGET_CHANGED")
+playerMain.StatusTexture:SetAlpha(.9)
+targetMain.ReputationColor:SetAlpha(1)
+assert(playerMain.disabled == "OVERLAY", "Stock combat ring became visible")
+assert(playerMain.HitIndicator.alpha == 0 and context.AttackIcon.alpha == 0, "Stock hit text or swords overlap")
+assert(playerMain.AlternatePowerBarArea.alpha == .8 and playerMain.alpha == .8)
+assert(targetMain.disabled == "BACKGROUND", "Reaction color leaked over target")
+assert(TargetFrame.TargetFrameContent.TargetFrameContentContextual.alpha == .8, "Keep target auras")
+assert(not targetPanel.power.shown and targetPanel.portrait.unit == "target")
+assert(totPanel.portrait.unit == "targettarget" and totPanel.portrait.points.LEFT)
+assert(focusTarget.portrait.unit == "focustarget" and totPanel.name.text == "Soren")
+totPanel.portrait.unit = nil
+fire("UNIT_PORTRAIT_UPDATE", "targettarget")
+assert(totPanel.portrait.unit == "targettarget")
+combat = false
 target = nil
 fire("PLAYER_TARGET_CHANGED")
 assert(not targetPanel.shown)
 target = "New"
 fire("PLAYER_TARGET_CHANGED")
 assert(targetPanel.shown and targetPanel.name.text == "2 | New")
+assert(targetPanel.power.shown and targetPanel.power.value == 10)
+assert(targetPanel.power.points.BOTTOMLEFT and targetPanel.power.points.BOTTOMRIGHT)
 -- Pass the restricted value directly to the bar. Arithmetic on it would fail.
 hp, CurveConstants = {}, { ScaleTo100 = {} }
 function UnitHealthPercent(_, _, scale) assert(scale == CurveConstants.ScaleTo100); return 42 end
@@ -129,6 +165,8 @@ fire("UNIT_HEALTH", "player")
 assert(panel.health.value == hp and panel.percent.text == "42%")
 toggle("DarkUnitFrames", false)
 assert(not ns.DarkPlayerFrame and not panel.shown and PlayerFrame.PlayerFrameContainer.alpha == .8)
+assert(not playerMain.disabled and not targetMain.disabled and targetMain.alpha == .8)
+assert(context.AttackIcon.alpha == .8 and playerMain.HitIndicator.alpha == .8 and not totPanel.shown)
 assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
