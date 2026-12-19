@@ -47,8 +47,10 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [ ] WoW Forever — kontrollér kontrast, humørskift og værktøjstip i spillet. Prøv tilkaldelse, skift og afsked, og se efter overlap med portræt, bjælker og buffs ved ændret skalering. Prøv `/reload` og deaktivering.
   - [ ] Retail — kontrollér i spillet, at kæledyrsrammen virker uden humørikon, tom kant eller Lua-fejl, også efter `/reload` og deaktivering.
 
-- [ ] **8. Venstrestil gruppelederens krone**
-  - Flyt [kronen](output/dark-ui/09-leader.png) fra [placeringen over navnefeltet](output/dark-ui/01-party.png) til venstre kant over spillerammen. Kontrollér skift af gruppeleder, og hold portræt, buffs, ilvl og hastighed fri.
+- [x] **8. Venstrestil gruppelederens krone**
+  - [x] `/sqol darkunits` flytter [kronen](output/dark-ui/09-leader.png) fra [placeringen over navnefeltet](output/dark-ui/01-party.png) til venstre kant over spillerammen. Blizzards guideikon bruger samme placering. Blizzard styrer fortsat synligheden.
+  - [x] `tests/darkui.lua` og `tests/smoke.lua` simulerer lederskift i kamp, guideikon, Edit Mode ved 75, 100, 140 og 200 %, genindlæsning, beskyttede værdier, gendannelse efter kamp og højrestilling af ilvl og hastighed.
+  - [x] Brugeren har bekræftet i spillet, at kronens placering virker. Klient, lederskift, skalering, `/reload` og deaktivering er ikke bekræftet særskilt.
 
 - [ ] **9. Mørk overskrift på minimappet**
   - Giv [bjælken med områdenavn og ur](output/dark-ui/10-minimap.png) samme mørke stil som de øvrige rammer. Kontrollér lange områdenavne, klokken, kalenderen og knapperne omkring bjælken.

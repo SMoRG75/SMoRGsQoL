@@ -234,28 +234,28 @@ local function SingleAnchor(region)
     if point[1] then return point end
 end
 
-local function RestoreAttackIcon(panel)
-    if not panel or not panel.attackPoint then return end
-    panel.attackIcon:ClearAllPoints()
-    panel.attackIcon:SetPoint(unpack(panel.attackPoint, 1, 5))
-    panel.attackPoint, panel.attackIcon = nil, nil
+local playerIcons = {}
+local function RestorePlayerIcon(key)
+    local saved = playerIcons[key]
+    saved.icon:ClearAllPoints()
+    saved.icon:SetPoint(unpack(saved.point, 1, 5))
+    playerIcons[key] = nil
 end
 
-local function AttachAttackIcon(panel, frame)
-    local content = frame.PlayerFrameContent
-    local context = content and content.PlayerFrameContentContextual
-    local icon = context and context.AttackIcon
-    if panel.attackIcon ~= icon then RestoreAttackIcon(panel) end
+local function AnchorPlayerIcon(context, key, anchor, relative, edge, y)
+    local icon = context and context[key]
+    if not SQOL.CanUseTable(icon) then icon = nil end
+    if playerIcons[key] and playerIcons[key].icon ~= icon then RestorePlayerIcon(key) end
     if not icon then return end
 
     -- Save Blizzard's single anchor once, before any Edit Mode refresh.
-    if not panel.attackPoint then
+    if not playerIcons[key] then
         local point = SingleAnchor(icon)
         if not point then return end
-        panel.attackPoint, panel.attackIcon = point, icon
+        playerIcons[key] = { icon = icon, point = point }
     end
     icon:ClearAllPoints()
-    icon:SetPoint("CENTER", panel.attackSlot, "CENTER", 0, 0)
+    icon:SetPoint(anchor, relative, edge, 0, y)
 end
 
 -- Blizzard starts each target aura row 5 units inside FrameTexture, matching
@@ -474,7 +474,13 @@ local function Attach(frame, unit, small)
     skins[unit] = skins[unit] or Build(frame, unit, small)
     if unit == "player" then
         AttachSecondary(skins[unit], frame)
-        AttachAttackIcon(skins[unit], frame)
+        local content = frame.PlayerFrameContent
+        local context = content and content.PlayerFrameContentContextual
+        AnchorPlayerIcon(context, "AttackIcon", "CENTER", skins[unit].attackSlot, "CENTER", 0)
+        -- Blizzard selects the leader or guide. Keep both above the portrait,
+        -- opposite the item level and movement speed at the right edge.
+        AnchorPlayerIcon(context, "LeaderIcon", "BOTTOMLEFT", skins[unit], "TOPLEFT", 3)
+        AnchorPlayerIcon(context, "GuideIcon", "BOTTOMLEFT", skins[unit], "TOPLEFT", 3)
     end
     HideStock(frame, unit, small, unitArt, unitLayers)
     UpdateUnit(unit)
@@ -569,7 +575,7 @@ function UI.styles.DarkUnitFrames(on)
         events:UnregisterAllEvents()
         targets:UnregisterAllEvents()
         for _, panel in pairs(skins) do panel:Hide() end
-        RestoreAttackIcon(skins.player)
+        for key in pairs(playerIcons) do RestorePlayerIcon(key) end
         RestoreStock(unitArt, unitLayers)
         SQOL.DarkPlayerFrame = nil
     end

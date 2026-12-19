@@ -487,6 +487,14 @@ do
     sqol.UpdatePlayerFrameIlvlAnchor()
     assert(not sqol.iLvlHolder.shown, 'Hide stats if player visibility is unreadable')
     canaccessvalue = nil
+    sqol.DarkPlayerFrame = widget()
+    local statsAnchor
+    function sqol.iLvlHolder:SetPoint(...) statsAnchor = { ... } end
+    sqol.UpdatePlayerFrameIlvlAnchor()
+    assert(statsAnchor[1] == 'BOTTOMRIGHT' and statsAnchor[2] == sqol.DarkPlayerFrame
+        and statsAnchor[3] == 'TOPRIGHT' and statsAnchor[4] == 0 and statsAnchor[5] == 3,
+        'Keep player stats above the right edge, opposite the leader crown')
+    sqol.DarkPlayerFrame = nil
     sqol.iLvlHolder.SetPoint, PlayerFrameHealthBar = setPoint, nil
     sqol.IsForever, sqol.DB.ShowItemLevel = false, false
     sqol.UpdatePlayerFrameIlvlAnchor()

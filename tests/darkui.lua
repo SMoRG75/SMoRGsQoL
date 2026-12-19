@@ -154,6 +154,14 @@ function swords:ClearAllPoints()
     self.points = {}
 end
 swords:SetPoint("TOPLEFT", context, "TOPLEFT", 64, -62)
+local crown, guide = widget(), widget()
+context.LeaderIcon, context.GuideIcon = crown, guide
+context.parent = PlayerFrame
+for _, icon in ipairs({ crown, guide }) do
+    icon.parent, icon.ClearAllPoints = context, swords.ClearAllPoints
+    icon:SetPoint("TOPLEFT", context, "TOPLEFT", 86, -10)
+    icon:Hide()
+end
 context.AttackIcon:Hide()
 rest:Hide()
 PlayerFrame.PlayerFrameContent = { PlayerFrameContentMain = playerMain, PlayerFrameContentContextual = context }
@@ -181,6 +189,35 @@ assert(not ns.DarkPlayerFrame and not next(ActionButton1.icon.masks))
 combat = false
 fire("PLAYER_REGEN_ENABLED")
 local panel = assert(ns.DarkPlayerFrame)
+local function checkLeader(active)
+    for _, icon in ipairs({ crown, guide }) do
+        local anchor = icon.points.BOTTOMLEFT
+        assert(anchor and anchor[1] == panel and anchor[2] == "TOPLEFT", "Align the crown above the left edge")
+        assert(anchor[3] == 0 and anchor[4] == 3 and icon:GetNumPoints() == 1)
+        assert(icon:GetEffectiveScale() == panel:GetEffectiveScale())
+        assert(icon:IsShown() == (icon == active) and icon.alpha == .8, "Blizzard owns leader visibility")
+    end
+end
+checkLeader(nil)
+-- Blizzard switches between the leader and group guide without moving either icon.
+for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+    PlayerFrame:SetScale(scale)
+    fire("EDIT_MODE_LAYOUTS_UPDATED")
+    combat = true
+    crown:Show()
+    fire("GROUP_ROSTER_UPDATE")
+    checkLeader(crown)
+    crown:Hide()
+    guide:Show()
+    fire("PARTY_LEADER_CHANGED")
+    checkLeader(guide)
+    guide:Hide()
+    fire("GROUP_ROSTER_UPDATE")
+    checkLeader(nil)
+    combat = false
+end
+PlayerFrame:SetScale(1)
+crown:Show()
 local function checkSwords(visible)
     local point = swords.points.CENTER
     assert(point and point[1] == panel.attackSlot and point[2] == "CENTER" and not swords.points.TOPLEFT,
@@ -201,6 +238,7 @@ assert(not rest:IsShown(), "Do not force the resting animation outside an inn")
 rest:Show()
 assert(rest:GetAlpha() == .8, "Dark unit frames must leave the resting animation visible")
 fire("PLAYER_ENTERING_WORLD", false, true)
+checkLeader(crown)
 assert(rest:IsShown() and rest:GetAlpha() == .8 and context.alpha == .8)
 assert(not context.AttackIcon:IsShown(), "Resting must not force the combat swords on")
 checkSwords(false)
@@ -586,24 +624,38 @@ end
 classification = "rareelite"
 fire("PLAYER_ENTERING_WORLD", false, true)
 assert(targetPanel.dragon.shown and targetPanel.dragon.atlas == "silver")
+combat = true
 toggle("DarkUnitFrames", false)
+checkLeader(crown)
+combat = false
+fire("PLAYER_REGEN_ENABLED")
 assert(not targetPanel.shown and TargetFrame.TargetFrameContainer.alpha == .8)
 do
     local key, parent, relative, x, y = swords:GetPoint()
     assert(key == "TOPLEFT" and parent == context and relative == "TOPLEFT" and x == 64 and y == -62)
     assert(not swords.points.CENTER, "Remove the dark anchor when disabled")
+    for _, icon in ipairs({ crown, guide }) do
+        local p, owner, edge, dx, dy = icon:GetPoint()
+        assert(p == "TOPLEFT" and owner == context and edge == "TOPLEFT" and dx == 86 and dy == -10)
+        assert(icon:GetNumPoints() == 1 and icon:IsShown() == (icon == crown))
+    end
 end
 classification = "normal"
 swords:Show()
 assert(panel.name.points.LEFT[2] == 0, "Ignore stock icon changes while disabled")
 -- An unreadable anchor cannot safely be restored. Leave it alone and retry on refresh.
 swords.points.TOPLEFT[4] = secret
+crown.points.TOPLEFT[3] = secret
+context.GuideIcon = nil
 ns.CanUseValue = function(value) return value ~= secret end
 toggle("DarkUnitFrames", true)
 assert(swords.points.TOPLEFT[4] == secret and not swords.points.CENTER)
+assert(crown.points.TOPLEFT[3] == secret and not crown.points.BOTTOMLEFT)
 ns.CanUseValue = function() return true end
 swords.points.TOPLEFT[4] = -62
+crown.points.TOPLEFT[3], context.GuideIcon = 86, guide
 fire("EDIT_MODE_LAYOUTS_UPDATED")
+checkLeader(crown)
 checkSwords(true)
 swords:Hide()
 checkSwords(false)
