@@ -882,7 +882,7 @@ local function SQOL_SquareMinimap_FindDayNight()
     for _, child in ipairs({ container:GetChildren() }) do
         local background = child.Background
         local atlas = background and background.GetAtlas and background:GetAtlas()
-        if type(atlas) == "string" and atlas:find("Cycle", 1, true)
+        if SQOL.CanUseValue(atlas) and type(atlas) == "string" and atlas:find("Cycle", 1, true)
             and child.GetNumPoints and child.GetPoint and child.SetPoint then
             squareMinimap.dayNight = child
             return child
@@ -907,8 +907,15 @@ local function SQOL_SquareMinimap_MoveDayNight(square)
     if square then
         if not squareMinimap.dayNightPoints then
             local points = {}
-            for i = 1, frame:GetNumPoints() do
-                points[i] = { frame:GetPoint(i) }
+            local count = frame:GetNumPoints()
+            if not SQOL.CanUseValue(count) or type(count) ~= "number" or count < 1 then return end
+            for i = 1, count do
+                local point = { frame:GetPoint(i) }
+                for j = 1, 5 do
+                    if not SQOL.CanUseValue(point[j]) then return end
+                end
+                if not point[1] then return end
+                points[i] = point
             end
             squareMinimap.dayNightPoints = points
         end
@@ -916,7 +923,7 @@ local function SQOL_SquareMinimap_MoveDayNight(square)
         if not squareMinimap.dayNightHooked then
             squareMinimap.dayNightHooked = true
             hooksecurefunc(frame, "SetPoint", function(self)
-                if squareMinimap.active and not squareMinimap.placingDayNight then
+                if squareMinimap.active and squareMinimap.dayNightPoints and not squareMinimap.placingDayNight then
                     SQOL_SquareMinimap_PlaceDayNight(self)
                 end
             end)

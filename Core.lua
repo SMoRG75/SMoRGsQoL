@@ -191,6 +191,16 @@ function SQOL.CanUseValue(value)
     return true
 end
 
+-- Tooltip tables can restrict access independently of their individual fields.
+function SQOL.CanUseTable(value)
+    if type(value) ~= "table" or not SQOL.CanUseValue(value) then return false end
+    if type(canaccesstable) == "function" then
+        local ok, allowed = pcall(canaccesstable, value)
+        if not ok or not allowed then return false end
+    end
+    return true
+end
+
 -- WoW Forever can hide the surname in UnitName. UnitNameUnmodified
 -- returns it separately or already joined to the first name.
 function SQOL.GetPlayerName()

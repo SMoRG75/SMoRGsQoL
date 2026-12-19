@@ -12,14 +12,7 @@ local function readable(value)
     return SQOL.CanUseValue(value)
 end
 
-local function accessibleTable(value)
-    if not readable(value) or type(value) ~= "table" then return false end
-    if type(canaccesstable) == "function" then
-        local ok, allowed = pcall(canaccesstable, value)
-        if not ok or not allowed then return false end
-    end
-    return true
-end
+local accessibleTable = SQOL.CanUseTable
 
 local function field(value, key)
     if not accessibleTable(value) then return nil end

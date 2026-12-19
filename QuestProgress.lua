@@ -248,7 +248,7 @@ local function SQOL_ColorTrackerLine(line)
     if not fontString or type(fontString.GetText) ~= "function" then return end
 
     local text = fontString:GetText()
-    if type(text) ~= "string" or text:find("|c", 1, true) then return end
+    if not SQOL.CanUseValue(text) or type(text) ~= "string" or text:find("|c", 1, true) then return end
 
     local startPos, _, curText, totalText = text:find("(%d+)/(%d+)")
     if not startPos then return end
@@ -269,7 +269,8 @@ end
 local function SQOL_RestoreTrackerLine(line)
     local fontString = line and line.Text
     if not fontString or not fontString._sqolPlainText then return end
-    if fontString:GetText() == fontString._sqolColoredText then
+    local text = fontString:GetText()
+    if SQOL.CanUseValue(text) and text == fontString._sqolColoredText then
         fontString:SetText(fontString._sqolPlainText)
     end
     fontString._sqolPlainText = nil
@@ -365,7 +366,7 @@ local function SQOL_NameplateObjectives_GetNpcID(unit)
     end
 
     local guid = UnitGUID(unit)
-    if not guid then
+    if not SQOL.CanUseValue(guid) or type(guid) ~= "string" then
         return nil
     end
 
@@ -395,8 +396,9 @@ local function SQOL_NameplateObjectives_GetQuestEntries(unit)
         end
     end
 
+    if not SQOL.CanUseTable(entries) then entries = nil end
     if SQOL.DB and SQOL.DB.DebugTrack then
-        if type(entries) == "table" then
+        if entries then
             local count = 0
             for _ in pairs(entries) do
                 count = count + 1
@@ -428,15 +430,12 @@ local function SQOL_NameplateObjectives_ParseProgressFromText(text)
     return cur, total
 end
 
-local function SQOL_NameplateObjectives_IsIgnoredTooltipLine(text)
-    if type(text) ~= "string" then
-        return true
-    end
-    local lower = text:lower()
-    if lower:find("threat", 1, true) then
-        return true
-    end
-    return false
+local function SQOL_NameplateObjectives_IsQuestTitle(color)
+    if not SQOL.CanUseTable(color) then return false end
+    local ok, r, g, b = pcall(function() return color.r, color.g, color.b end)
+    return ok and SQOL.CanUseValue(r) and SQOL.CanUseValue(g) and SQOL.CanUseValue(b)
+        and type(r) == "number" and type(g) == "number" and type(b) == "number"
+        and r > 0.99 and g > 0.8 and b < 0.1
 end
 
 local function SQOL_NameplateObjectives_GetTooltipProgress(unit)
@@ -451,63 +450,30 @@ local function SQOL_NameplateObjectives_GetTooltipProgress(unit)
         end
         return nil
     end
-    if not data or type(data.lines) ~= "table" then
+    if not SQOL.CanUseTable(data) or not SQOL.CanUseTable(data.lines) then
         return nil
     end
 
-    local inQuestBlock = false
-    local questTitle = nil
-    local fallbackLine = nil
-
+    local questTitle, fallbackLine
     for _, line in ipairs(data.lines) do
-        local leftText = line.leftText
-        local rightText = line.rightText
-        local leftColor = line.leftColor
-
-        local isQuestTitle = false
-        if leftText and leftColor then
-            -- leftColor can be a "secret" value under Blizzard's taint
-            -- protection; indexing it directly throws. Guard the access so
-            -- parsing continues instead of aborting the whole function.
-            local okColor, r, g, b = pcall(function()
-                return leftColor.r, leftColor.g, leftColor.b
-            end)
-            if okColor and type(r) == "number" then
-                if r > 0.99 and g > 0.8 and b < 0.1 then
-                    isQuestTitle = true
-                end
-            end
-        end
-
-        if isQuestTitle then
-            inQuestBlock = true
-            questTitle = leftText
-        else
-            local texts = { leftText, rightText }
-            for _, text in ipairs(texts) do
-                if SQOL_NameplateObjectives_IsIgnoredTooltipLine(text) then
-                    if SQOL.DB and SQOL.DB.DebugTrack and type(text) == "string" and text ~= "" then
-                        SQOL.dprint("NP tooltip: ignoring line:", text)
-                    end
-                else
-                    local cur, total = SQOL_NameplateObjectives_ParseProgressFromText(text)
-                    if cur then
-                        if inQuestBlock then
-                            return cur, total, text, questTitle
+        if SQOL.CanUseTable(line) then
+            local left = line.leftText
+            if SQOL.CanUseValue(left) and type(left) == "string"
+                and SQOL_NameplateObjectives_IsQuestTitle(line.leftColor) then
+                questTitle = left
+            else
+                -- A restricted column must not hide a readable counter in the other one.
+                for column = 1, 2 do
+                    local text = line[column == 1 and "leftText" or "rightText"]
+                    if SQOL.CanUseValue(text) and type(text) == "string"
+                        and not text:lower():find("threat", 1, true) then
+                        local cur, total = SQOL_NameplateObjectives_ParseProgressFromText(text)
+                        if not cur then
+                            cur, total = tonumber(text:match("(%d+)%%")), 100
                         end
-                        if not fallbackLine then
-                            fallbackLine = { cur = cur, total = total, text = text, questTitle = questTitle }
-                        end
-                    else
-                        local pct = text and text:match("(%d+)%%")
-                        if pct then
-                            cur, total = tonumber(pct), 100
-                            if inQuestBlock then
-                                return cur, total, text, questTitle
-                            end
-                            if not fallbackLine then
-                                fallbackLine = { cur = cur, total = total, text = text, questTitle = questTitle }
-                            end
+                        if cur then
+                            if questTitle then return cur, total, text, questTitle end
+                            fallbackLine = fallbackLine or { cur = cur, total = total, text = text }
                         end
                     end
                 end
@@ -516,10 +482,8 @@ local function SQOL_NameplateObjectives_GetTooltipProgress(unit)
     end
 
     if fallbackLine then
-        return fallbackLine.cur, fallbackLine.total, fallbackLine.text, fallbackLine.questTitle
+        return fallbackLine.cur, fallbackLine.total, fallbackLine.text
     end
-
-    return nil
 end
 
 local function SQOL_NameplateObjectives_GetObjectiveInfo(questID, objectiveIndex)
@@ -575,6 +539,7 @@ local function SQOL_NameplateObjectives_GetProgressBarInfo(questID)
             return nil
         end
         if type(a) == "table" then
+            if not SQOL.CanUseTable(a) then return nil end
             local cur = a.numFulfilled or a.progress or a.currentValue or a.value
             local total = a.numRequired or a.total or a.maxValue or a.max
             return cur, total
@@ -596,10 +561,11 @@ local function SQOL_NameplateObjectives_GetProgressBarInfo(questID)
     -- Standard retail API for progress-bar objectives returns a single 0-100
     -- percentage. Treat it as cur/100 so quests like "Umbral Attuning Shard
     -- charged" report progress even when the *Info variants above are absent.
+    if not SQOL.CanUseValue(cur) or not SQOL.CanUseValue(total) then cur, total = nil, nil end
     if not (type(cur) == "number" and type(total) == "number" and total > 0)
         and type(GetQuestProgressBarPercent) == "function" then
         local ok, pct = pcall(GetQuestProgressBarPercent, questID)
-        if ok and type(pct) == "number" and pct > 0 then
+        if ok and SQOL.CanUseValue(pct) and type(pct) == "number" and pct > 0 then
             cur, total = math.floor(pct + 0.5), 100
         end
     end
@@ -932,68 +898,42 @@ local function SQOL_NameplateObjectives_NormalizeQuestEntry(entry)
 
     if type(entry) == "number" then
         questID = entry
-    elseif type(entry) == "table" then
+    elseif SQOL.CanUseTable(entry) then
         questID = entry.questID or entry.questId
         objectiveIndex = entry.objectiveIndex or entry.objectiveID or entry.objectiveId
-        if not questID and type(entry.questLogIndex) == "number"
+        if not questID and type(entry.questLogIndex) == "number" and SQOL.CanUseValue(entry.questLogIndex)
             and C_QuestLog and type(C_QuestLog.GetQuestIDForLogIndex) == "function" then
             questID = C_QuestLog.GetQuestIDForLogIndex(entry.questLogIndex)
         end
     end
 
-    if type(questID) ~= "number" then questID = nil end
-    if type(objectiveIndex) ~= "number" then objectiveIndex = nil end
+    if type(questID) ~= "number" or not SQOL.CanUseValue(questID) then questID = nil end
+    if type(objectiveIndex) ~= "number" or not SQOL.CanUseValue(objectiveIndex) then objectiveIndex = nil end
     return questID, objectiveIndex
 end
 
+local function SQOL_NameplateObjectives_ReadProgress(obj, text)
+    if not SQOL.CanUseTable(obj) then return nil, nil, text end
+    local label = rawget(obj, "text")
+    if not text and SQOL.CanUseValue(label) and type(label) == "string" then text = label end
+
+    local required = rawget(obj, "numRequired")
+    if type(required) ~= "number" then required = rawget(obj, "numItems") end
+    local fulfilled = rawget(obj, "numFulfilled")
+    if SQOL.CanUseValue(required) and type(required) == "number" and required > 0
+        and SQOL.CanUseValue(fulfilled) then
+        return type(fulfilled) == "number" and fulfilled or 0, required, text
+    end
+
+    local cur, total = SQOL_NameplateObjectives_ParseProgressFromText(text)
+    return cur, total, text
+end
+
 local function SQOL_NameplateObjectives_ExtractProgress(questID, objectiveIndex, obj)
-    local text = nil
-    if type(obj) == "table" then
-        text = rawget(obj, "text")
-
-        local numItems = rawget(obj, "numItems")
-        local numRequired = rawget(obj, "numRequired")
-        local numFulfilled = rawget(obj, "numFulfilled")
-
-        local required = (type(numRequired) == "number" and numRequired)
-                      or (type(numItems) == "number" and numItems)
-                      or 0
-
-        if required > 0 then
-            local fulfilled = (type(numFulfilled) == "number" and numFulfilled) or 0
-            return fulfilled, required, text
-        end
-
-        local cur, total = SQOL_NameplateObjectives_ParseProgressFromText(text)
-        if cur then
-            return cur, total, text
-        end
-    end
-
+    local cur, total, text = SQOL_NameplateObjectives_ReadProgress(obj)
+    if total then return cur, total, text end
     local info = SQOL_NameplateObjectives_GetObjectiveInfo(questID, objectiveIndex)
-    if info then
-        text = text or rawget(info, "text")
-
-        local numItems = rawget(info, "numItems")
-        local numRequired = rawget(info, "numRequired")
-        local numFulfilled = rawget(info, "numFulfilled")
-
-        local required = (type(numRequired) == "number" and numRequired)
-                      or (type(numItems) == "number" and numItems)
-                      or 0
-
-        if required > 0 then
-            local fulfilled = (type(numFulfilled) == "number" and numFulfilled) or 0
-            return fulfilled, required, text
-        end
-
-        local cur, total = SQOL_NameplateObjectives_ParseProgressFromText(text)
-        if cur then
-            return cur, total, text
-        end
-    end
-
-    return nil
+    return SQOL_NameplateObjectives_ReadProgress(info, text)
 end
 
 local function SQOL_NameplateObjectives_SelectObjective(questID, unitName, npcId, objectiveIndex)
@@ -1001,7 +941,7 @@ local function SQOL_NameplateObjectives_SelectObjective(questID, unitName, npcId
 
     local progressBarCandidate = SQOL_NameplateObjectives_GetProgressBarCandidate(questID)
     local objectives = SQOL.GetQuestObjectivesCached(questID)
-    if not objectives then
+    if not SQOL.CanUseTable(objectives) then
         if progressBarCandidate then
             return progressBarCandidate
         end
@@ -1046,9 +986,9 @@ local function SQOL_NameplateObjectives_SelectObjective(questID, unitName, npcId
             local priority
             if objectiveIndex and i == objectiveIndex then
                 priority = 3
-            elseif npcId then
+            elseif npcId and SQOL.CanUseTable(obj) then
                 local objId = rawget(obj, "objectID") or rawget(obj, "objectId")
-                if type(objId) == "number" and objId == npcId then
+                if SQOL.CanUseValue(objId) and type(objId) == "number" and objId == npcId then
                     priority = 2
                 end
             end
@@ -1112,6 +1052,7 @@ local function SQOL_NameplateObjectives_GetProgressText(unit)
     end
 
     local unitName = UnitName(unit)
+    if not SQOL.CanUseValue(unitName) or type(unitName) ~= "string" then unitName = nil end
     local npcId = SQOL_NameplateObjectives_GetNpcID(unit)
     if SQOL.DB and SQOL.DB.DebugTrack then
         local count = 0
@@ -1375,7 +1316,9 @@ function SQOL.NameplateObjectives_UpdateUnit(unit)
     if not SQOL.DB or not (SQOL.DB.ShowNameplateObjectives or SQOL.DB.SmartQuestRadar) then
         return
     end
-    if not unit or not UnitExists(unit) then
+    if not SQOL.CanUseValue(unit) or not unit then return end
+    local exists = UnitExists(unit)
+    if not SQOL.CanUseValue(exists) or not exists then
         return
     end
 
@@ -1401,6 +1344,7 @@ function SQOL.NameplateObjectives_UpdateUnit(unit)
 end
 
 function SQOL.NameplateObjectives_ClearUnit(unit)
+    if not SQOL.CanUseValue(unit) or not unit then return end
     SQOL.QuestRadar_ClearUnit(unit)
     local nameplate = SQOL._npUnits[unit]
     if not nameplate and C_NamePlate and C_NamePlate.GetNamePlateForUnit then
@@ -1460,7 +1404,7 @@ function SQOL.NameplateObjectives_RefreshVisibleUnits()
 
     for _, nameplate in ipairs(plates) do
         local unit = SQOL_NameplateObjectives_GetUnitToken(nameplate)
-        if unit then
+        if SQOL.CanUseValue(unit) and unit then
             SQOL._npUnits[unit] = nameplate
             SQOL.NameplateObjectives_UpdateUnit(unit)
         end

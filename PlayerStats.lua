@@ -223,7 +223,12 @@ function SQOL.UpdatePlayerFrameIlvlAnchor()
         -- height. The holder lives on UIParent, so convert the offset to follow
         -- Edit Mode's frame size.
         -- The Classic clients' frame art reaches higher above the name than Forever's.
-        local frameScale = classicHealthBar:GetEffectiveScale() / SQOL.iLvlHolder:GetEffectiveScale()
+        local barScale, holderScale = classicHealthBar:GetEffectiveScale(), SQOL.iLvlHolder:GetEffectiveScale()
+        local frameScale = 1
+        if SQOL.CanUseValue(barScale) and SQOL.CanUseValue(holderScale)
+            and type(barScale) == "number" and type(holderScale) == "number" and holderScale > 0 then
+            frameScale = barScale / holderScale
+        end
         local nameBoxHeight = SQOL.IsClassic and 20 or 16
         SQOL.iLvlHolder:SetPoint("BOTTOMRIGHT", classicHealthBar, "TOPRIGHT", 0, nameBoxHeight * frameScale)
     elseif not classicFrame and levelText and levelText.GetCenter then
@@ -245,7 +250,8 @@ function SQOL.UpdatePlayerFrameIlvlAnchor()
         end
     end
 
-    if playerFrame.IsShown and playerFrame:IsShown() then
+    local shown = playerFrame.IsShown and playerFrame:IsShown()
+    if SQOL.CanUseValue(shown) and shown then
         SQOL.iLvlHolder:Show()
     else
         SQOL.iLvlHolder:Hide()

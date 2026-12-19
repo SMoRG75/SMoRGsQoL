@@ -25,7 +25,8 @@ end
 local function SQOL_GetPartyMemberUnit(frame, i)
     if frame then
         local ok, u = pcall(function() return frame.unit or frame.unitToken end)
-        if ok and type(u) == "string" and u ~= "" then
+        if not ok or not SQOL.CanUseValue(u) then return nil end
+        if type(u) == "string" and u ~= "" then
             return u
         end
     end
@@ -68,6 +69,23 @@ local function SQOL_EnsurePartyLevelText(i, frame)
     return fs
 end
 
+local function SQOL_SetPartyLevel(fs, unit)
+    local level = UnitLevel(unit)
+    if not SQOL.CanUseValue(level) then
+        fs:Hide()
+    elseif type(level) == "number" and level > 0 then
+        fs:SetText("|cffffd100" .. level .. "|r")
+        fs:Show()
+    elseif level == -1 then
+        -- Level unknown to the client (e.g. much higher level / out of range).
+        fs:SetText("|cffff2020??|r")
+        fs:Show()
+    else
+        fs:SetText("")
+        fs:Hide()
+    end
+end
+
 local function SQOL_UpdatePartyMemberLevel(i)
     local existing = SQOL._partyLevelTexts[i]
 
@@ -83,24 +101,13 @@ local function SQOL_UpdatePartyMemberLevel(i)
     end
 
     local unit = SQOL_GetPartyMemberUnit(frame, i)
-    if not UnitExists(unit) then
+    local exists = unit and UnitExists(unit)
+    if not SQOL.CanUseValue(exists) or not exists then
         if existing then existing:Hide() end
         return
     end
 
-    local fs = SQOL_EnsurePartyLevelText(i, frame)
-    local level = UnitLevel(unit)
-    if type(level) == "number" and level > 0 then
-        fs:SetText("|cffffd100" .. level .. "|r")
-        fs:Show()
-    elseif level == -1 then
-        -- Level unknown to the client (e.g. much higher level / out of range).
-        fs:SetText("|cffff2020??|r")
-        fs:Show()
-    else
-        fs:SetText("")
-        fs:Hide()
-    end
+    SQOL_SetPartyLevel(SQOL_EnsurePartyLevelText(i, frame), unit)
 end
 
 ------------------------------------------------------------
@@ -110,30 +117,15 @@ end
 ------------------------------------------------------------
 local RAID_PARTY_MEMBER_COUNT = 5
 
-local function SQOL_IsCompactPartyMemberFrame(frame)
-    if not frame then return false end
-
-    -- Nameplates (ForbiddenNamePlate*) also flow through
-    -- CompactUnitFrame_UpdateName. They are forbidden/tainted frames, and
-    -- touching them (even frame:GetName()) throws a taint error. Bail out.
-    if frame.IsForbidden and frame:IsForbidden() then
-        return false
-    end
-
-    local ok, name = pcall(function() return frame.GetName and frame:GetName() end)
-    if ok and type(name) == "string" and name:find("CompactPartyFrame") then
-        return true
-    end
-
-    -- Fallback: only decorate player / party units so we never touch
-    -- real raid frames, arena frames, boss frames, etc.
+local function SQOL_GetCompactPartyUnit(frame)
     local ok, unit = pcall(function() return frame.unit end)
-    if ok and type(unit) == "string" then
-        if unit == "player" or unit:match("^party[1-9]$") then
-            return true
-        end
+    if not ok or not SQOL.CanUseValue(unit) or type(unit) ~= "string" then return nil end
+    if unit == "player" or unit:match("^party[1-9]$") then return unit end
+
+    local named, name = pcall(function() return frame.GetName and frame:GetName() end)
+    if named and SQOL.CanUseValue(name) and type(name) == "string" and name:find("CompactPartyFrame") then
+        return unit
     end
-    return false
 end
 
 local function SQOL_EnsureCompactLevelText(frame)
@@ -157,34 +149,17 @@ local function SQOL_EnsureCompactLevelText(frame)
 end
 
 local function SQOL_UpdateCompactPartyFrameLevel(frame)
-    if not SQOL_IsCompactPartyMemberFrame(frame) then
-        return
-    end
-
-    if not (SQOL.DB and SQOL.DB.ShowPartyLevel) then
+    -- Forbidden nameplates also pass through CompactUnitFrame_UpdateName.
+    if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
+    local unit = SQOL.DB and SQOL.DB.ShowPartyLevel and SQOL_GetCompactPartyUnit(frame)
+    local exists = unit and UnitExists(unit)
+    local player = SQOL.CanUseValue(exists) and exists and UnitIsPlayer(unit)
+    if not SQOL.CanUseValue(player) or not player then
         if frame.SQOL_LevelText then frame.SQOL_LevelText:Hide() end
         return
     end
 
-    local ok, unit = pcall(function() return frame.unit end)
-    if not ok or type(unit) ~= "string"
-        or not UnitExists(unit) or not UnitIsPlayer(unit) then
-        if frame.SQOL_LevelText then frame.SQOL_LevelText:Hide() end
-        return
-    end
-
-    local fs = SQOL_EnsureCompactLevelText(frame)
-    local level = UnitLevel(unit)
-    if type(level) == "number" and level > 0 then
-        fs:SetText("|cffffd100" .. level .. "|r")
-        fs:Show()
-    elseif level == -1 then
-        fs:SetText("|cffff2020??|r")
-        fs:Show()
-    else
-        fs:SetText("")
-        fs:Hide()
-    end
+    SQOL_SetPartyLevel(SQOL_EnsureCompactLevelText(frame), unit)
 end
 
 local function SQOL_UpdateAllCompactPartyFrameLevels()

@@ -182,12 +182,17 @@ local function SetPowerColor(bar, kind, token)
     end
 end
 
+local function IsShown(frame)
+    local shown = frame:IsShown()
+    return SQOL.CanUseValue(shown) and shown
+end
+
 local function UpdateSecondary(panel)
     local source = panel.secondarySource
     local kind = source and source.powerType
     local area = panel.secondaryArea
-    local show = SQOL.CanUseValue(kind) and kind ~= nil and source:IsShown() and (not area or area:IsShown())
-    if show ~= panel.secondary:IsShown() then
+    local show = SQOL.CanUseValue(kind) and kind ~= nil and IsShown(source) and (not area or IsShown(area))
+    if show ~= IsShown(panel.secondary) then
         local offset = show and panel.powerHeight or 0
         panel.power:SetPoint("BOTTOMLEFT", panel.powerLeft, offset)
         panel.power:SetPoint("BOTTOMRIGHT", 0, offset)

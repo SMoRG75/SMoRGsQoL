@@ -197,6 +197,41 @@ C_QuestLog.GetQuestsForNamePlate = function() return { 100 } end
 sqol.NameplateObjectives_UpdateUnit("nameplate1")
 assert(label.shown and label.text:find("2/8", 1, true)
     and not label.text:find("ActiveQuestIcon", 1, true), "Disabling radar restores old counts")
+-- Ordinary nameplate counts must survive a restricted field on an earlier line.
+do
+    local original, access = tooltip, canaccessvalue
+    canaccessvalue = function(v) return access(v) and v ~= "1/9 hidden" and v ~= .95 end
+    C_QuestLog.GetQuestsForNamePlate = nil
+    for _, first in ipairs({
+        { leftText = "1/9 hidden" },
+        { leftText = "Title", leftColor = { r = 1, g = .95, b = 0 } },
+        { leftText = "Title", leftColor = secret },
+        secret,
+    }) do
+        tooltip = { lines = { first, { leftText = "Wolves: 3/8" } } }
+        sqol.NameplateObjectives_UpdateUnit("nameplate1")
+        assert(label.shown and label.text:find("3/8", 1, true), "Keep later readable objective lines")
+    end
+    tooltip = { lines = { { leftText = "1/9 hidden", rightText = "4/8" } } }
+    sqol.NameplateObjectives_UpdateUnit("nameplate1")
+    assert(label.text:find("4/8", 1, true), "Check the right column independently")
+    tooltip = { lines = { { leftText = "Threat: 90%" }, { leftText = "1/5" },
+        { leftText = "Quest", leftColor = { r = 1, g = 1, b = 0 } }, { leftText = "Progress: 45%" } } }
+    sqol.NameplateObjectives_UpdateUnit("nameplate1")
+    assert(label.text:find("45%", 1, true), "A readable quest block takes priority over an earlier counter")
+    tooltip, canaccessvalue = original, access
+    C_QuestLog.GetQuestsForNamePlate = function() return { 100 } end
+    local first = objectives[100][1]
+    objectives[100][1] = { numRequired = 8, numFulfilled = secret, text = "Wolves: 5/8" }
+    sqol.NameplateObjectives_UpdateUnit("nameplate1")
+    assert(label.text:find("5/8", 1, true), "Use readable text instead of treating a restricted count as zero")
+    objectives[100][1] = first
+    local oldName = UnitName
+    UnitName, UnitGUID = function() return secret end, function() return secret end
+    sqol.NameplateObjectives_UpdateUnit("nameplate1")
+    assert(label.shown and label.text:find("2/8", 1, true), "Unreadable identity still allows a single objective")
+    UnitName, UnitGUID = oldName, nil
+end
 sqol.DB.SmartQuestRadar = true
 local getUnit = C_TooltipInfo.GetUnit
 C_TooltipInfo.GetUnit = function() error("Restricted API") end

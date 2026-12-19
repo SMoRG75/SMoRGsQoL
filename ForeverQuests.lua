@@ -46,7 +46,10 @@ local function SQOL_CreateBadge(owner, size, levelOffset)
     holder:SetSize(size or BADGE_SIZE, size or BADGE_SIZE)
     if holder.SetFrameLevel and owner.GetFrameLevel then
         -- Above the quest log's map pin, which is a sibling of the title button.
-        holder:SetFrameLevel((owner:GetFrameLevel() or 0) + (levelOffset or 20))
+        local level = owner:GetFrameLevel()
+        if SQOL.CanUseValue(level) and type(level) == "number" then
+            holder:SetFrameLevel(level + (levelOffset or 20))
+        end
     end
     local tex = holder:CreateTexture(nil, "OVERLAY")
     tex:SetAllPoints(holder)
@@ -148,13 +151,15 @@ local function SQOL_UpdateQuestInfo()
     elseif type(GetQuestID) == "function" then
         questID = GetQuestID()
     end
-    if not header:IsShown() then questID = nil end
+    local shown = header:IsShown()
+    if not SQOL.CanUseValue(shown) or not shown then questID = nil end
 
     SQOL_SetBadge(infoFrame, questID, function(badge)
         -- After the last letter of a one-line title, else past its right edge.
         local textWidth = header:GetStringWidth() or 0
         local boxWidth = header:GetWidth() or 0
-        if textWidth > 0 and textWidth < boxWidth then
+        if SQOL.CanUseValue(textWidth) and SQOL.CanUseValue(boxWidth)
+            and textWidth > 0 and textWidth < boxWidth then
             badge:SetPoint("LEFT", header, "TOPLEFT", textWidth + 4, -(BADGE_SIZE / 2) - 1)
         else
             badge:SetPoint("TOPLEFT", header, "TOPRIGHT", 2, 0)
@@ -371,7 +376,8 @@ function SQOL.ForeverQuests_OnOptionChanged()
     SQOL_UpdateGossip()
     SQOL_UpdateGreeting()
     local infoFrame = rawget(_G, "QuestInfoFrame")
-    if infoFrame and infoFrame.IsVisible and infoFrame:IsVisible() then
+    local visible = infoFrame and infoFrame.IsVisible and infoFrame:IsVisible()
+    if SQOL.CanUseValue(visible) and visible then
         SQOL_UpdateQuestInfo()
     end
     SQOL_UpdateQuestLog()

@@ -34,7 +34,7 @@ local function widget()
     function w:GetChecked() return self.checked end
     function w:GetStringWidth() return 100 end
     function w:GetPoint() return 'CENTER', nil, 'CENTER', 0, 0 end
-    for _, method in ipairs({ 'SetSize', 'SetPoint', 'ClearAllPoints', 'SetWidth',
+    for _, method in ipairs({ 'SetSize', 'SetPoint', 'ClearAllPoints', 'SetWidth', 'SetDrawLayer',
         'SetFrameStrata', 'SetJustifyH', 'SetWordWrap', 'SetMaxLines', 'SetTextColor',
         'SetTexture', 'SetBlendMode', 'SetAlpha', 'SetAllPoints', 'EnableMouse', 'SetVertexColor',
         'SetFading', 'SetTimeVisible', 'SetFadeDuration', 'SetMaxLines',
@@ -251,6 +251,11 @@ assert(GameTimeFrame.points[1][1] == 'CENTER', 'The calendar button stays put')
 SlashCmdList.SQOL('sqm')
 assert(#dayNight.points == 1 and dayNight.points[1][1] == 'CENTER'
     and dayNight.points[1][4] == 55 and dayNight.points[1][5] == 86, 'Back on the round border')
+canaccessvalue = function(value) return value ~= 86 end
+SlashCmdList.SQOL('sqm')
+assert(dayNight.points[1][2] == UIParent, 'Do not move a clock whose position cannot be restored')
+SlashCmdList.SQOL('sqm')
+canaccessvalue = nil
 sqol.IsForever = false
 GameTimeFrame, MinimapCluster = nil, nil
 assert(SMoRGsQoL_OnAddonCompartmentClick and SMoRGsQoL_OnAddonCompartmentEnter and SMoRGsQoL_OnAddonCompartmentLeave)
@@ -441,6 +446,52 @@ end
 sqol.IsForever = false
 PlayerName, TargetFrame = nil, nil
 
+-- Use real Lua numbers and strings so a type check alone cannot pass these tests.
+do
+    PartyFrame = { MemberFrame1 = widget() }
+    PartyFrame.MemberFrame1.unit = 'party1'
+    CompactPartyFrameMember1 = widget()
+    CompactPartyFrameMember1.unit = 'party1'
+    function UnitExists() return true end
+    function UnitIsPlayer() return true end
+    function UnitLevel() return 37 end
+    sqol.DB.ShowPartyLevel = true
+    sqol.UpdateAllPartyMemberLevels()
+    local normal, compact = sqol._partyLevelTexts[1], CompactPartyFrameMember1.SQOL_LevelText
+    for _, restricted in ipairs({ 37, 'party1' }) do
+        assert(normal.shown and compact.shown)
+        canaccessvalue = function(value) return value ~= restricted end
+        sqol.UpdateAllPartyMemberLevels()
+        assert(not normal.shown and not compact.shown, 'Hide stale levels on restricted party frames')
+        canaccessvalue = nil
+        sqol.UpdateAllPartyMemberLevels()
+    end
+    function UnitLevel() return -1 end
+    sqol.UpdateAllPartyMemberLevels()
+    assert(normal.text == '|cffff2020??|r' and compact.text == normal.text)
+    PartyFrame, CompactPartyFrameMember1, UnitExists, UnitIsPlayer, UnitLevel = nil, nil, nil, nil, nil
+    sqol.DB.ShowPartyLevel, sqol._partyLevelTexts[1] = false, nil
+
+    sqol.IsForever, sqol.DB.ShowItemLevel = true, true
+    PlayerFrameHealthBar = widget()
+    function PlayerFrameHealthBar:GetEffectiveScale() return 1.5 end
+    local setPoint = sqol.iLvlHolder.SetPoint
+    function sqol.iLvlHolder:SetPoint(_, _, _, _, y) self.offset = y end
+    canaccessvalue = function(value) return value ~= 1.5 end
+    sqol.UpdatePlayerFrameIlvlAnchor()
+    assert(sqol.iLvlHolder.offset == 16, 'Use the unscaled offset for a restricted scale')
+    canaccessvalue = nil
+    sqol.UpdatePlayerFrameIlvlAnchor()
+    assert(sqol.iLvlHolder.offset == 24)
+    canaccessvalue = function(value) return value ~= true end
+    sqol.UpdatePlayerFrameIlvlAnchor()
+    assert(not sqol.iLvlHolder.shown, 'Hide stats if player visibility is unreadable')
+    canaccessvalue = nil
+    sqol.iLvlHolder.SetPoint, PlayerFrameHealthBar = setPoint, nil
+    sqol.IsForever, sqol.DB.ShowItemLevel = false, false
+    sqol.UpdatePlayerFrameIlvlAnchor()
+end
+
 -- Quest tracker: only the current count is colored, also on finished lines.
 local function trackerLine(text) local line = { Text = widget() } line.Text:SetText(text) return line end
 local questBlock = { usedLines = {
@@ -457,6 +508,11 @@ assert(questBlock.usedLines[3].Text.text == 'Speak to Marshal')
 assert(questBlock.usedLines.QuestComplete.Text.text == '0/1 extra line')
 sqol.RefreshQuestTrackerColors()
 assert(questBlock.usedLines[1].Text.text == '|cffff66001|r/5 Boar Pelt', 'Coloring must be idempotent')
+questBlock.usedLines[4] = trackerLine('2/5 hidden')
+canaccessvalue = function(value) return value ~= '2/5 hidden' end
+QuestObjectiveTracker:DoQuestObjectives(questBlock)
+assert(questBlock.usedLines[4].Text.text == '2/5 hidden', 'Leave restricted tracker text unchanged')
+canaccessvalue = nil
 -- World quests use BonusObjectiveTrackerMixin:SetUpQuestBlock instead.
 local wqBlock = { usedLines = { [1] = trackerLine('4/5 Mana Spores gathered'), TimeLeft = trackerLine('1/2 h') } }
 WorldQuestObjectiveTracker = { usedBlocks = { WQBlock = { [7] = wqBlock } } }
@@ -465,7 +521,13 @@ sqol.HookQuestTrackerColors()
 WorldQuestObjectiveTracker:SetUpQuestBlock(wqBlock)
 assert(wqBlock.usedLines[1].Text.text == '|cff66ff004|r/5 Mana Spores gathered')
 assert(wqBlock.usedLines.TimeLeft.Text.text == '1/2 h')
+QuestObjectiveTracker:DoQuestObjectives(questBlock)
+local restrictedText = questBlock.usedLines[4].Text.text
+assert(restrictedText:find('|c', 1, true), 'Color the line once it becomes readable')
+canaccessvalue = function(value) return value ~= restrictedText end
 sqol.SetOption('ColorProgress', false)
+assert(questBlock.usedLines[4].Text.text == restrictedText, 'Never replace restricted text during restoration')
+canaccessvalue = nil
 assert(questBlock.usedLines[1].Text.text == '1/5 Boar Pelt' and questBlock.usedLines[2].Text.text == '5/5 Wolf Fang')
 assert(wqBlock.usedLines[1].Text.text == '4/5 Mana Spores gathered')
 QuestObjectiveTracker, WorldQuestObjectiveTracker = nil, nil
@@ -697,6 +759,20 @@ SlashCmdList.SQOL('range')
 assert(cvars.SoftTargetIconEnemy == '0' and sqol.DB.RangeHidSoftTargetIcon, 'Enabling hides Blizzard\'s sword icon')
 icon, distance = rangeDisplay()
 assert(icon and distance == '> 5 yd', 'Melee out of range; the heal has no range check and Play Dead is not offensive')
+do
+    local hidden = {}
+    canaccessvalue = function(value) return value ~= hidden end
+    meleeButton.shown = hidden
+    assert(not select(2, rangeDisplay()), 'Ignore unreadable action button visibility')
+    healButton:Hide()
+    playDeadButton:Hide()
+    assert(not select(2, rangeDisplay()), 'Restricted visibility must not trigger the all-slots fallback')
+    healButton:Show()
+    playDeadButton:Show()
+    meleeButton.shown, TargetFrame.shown = true, hidden
+    assert(not select(2, rangeDisplay()), 'Ignore unreadable target visibility')
+    TargetFrame.shown, canaccessvalue = true, nil
+end
 actionRange[1] = true
 icon, distance = rangeDisplay()
 assert(not icon and distance == '< 5 yd', 'In melee range: distance only')
@@ -1396,17 +1472,41 @@ SlashCmdList.SQOL('fq')
 assert(not sqol.DB.MarkForeverQuests, 'Forever quest stars are not offered outside WoW Forever')
 sqol.IsForever = true
 local framesBefore = #frames
+function QuestInfo_Display() end
 SlashCmdList.SQOL('fq')
 assert(sqol.DB.MarkForeverQuests)
 QuestLogQuests_Update()
 assert(#frames == framesBefore + 1 and frames[#frames]:IsShown(), 'Only the new quest gets a star')
 local star = frames[#frames]
+do
+    local oldID = GetQuestID
+    function GetQuestID() return 96606 end
+    QuestInfoFrame, QuestInfoTitleHeader = questTitleButton(96606), widget()
+    QuestInfoTitleHeader:Show()
+    function QuestInfoTitleHeader:GetWidth() return 180 end
+    function QuestInfoFrame:GetFrameLevel() return 33 end
+    canaccessvalue = function(value) return value ~= 100 and value ~= 33 end
+    local create = CreateFrame
+    function CreateFrame(...)
+        local f = create(...)
+        function f:SetFrameLevel() error('Restricted frame level used') end
+        function f:SetPoint(point) self.anchor = point end
+        return f
+    end
+    QuestInfo_Display()
+    assert(frames[#frames].anchor == 'TOPLEFT', 'Use the outer edge for a restricted title width')
+    canaccessvalue, CreateFrame = nil, create
+    QuestInfo_Display()
+    assert(frames[#frames].anchor == 'LEFT', 'Resume normal placement when the width is readable')
+    QuestInfoFrame, QuestInfoTitleHeader, QuestInfo_Display, GetQuestID = nil, nil, nil, oldID
+end
+framesBefore = #frames
 SlashCmdList.SQOL('fq')
 assert(not star:IsShown(), 'Turning the option off hides the stars')
 QuestLogQuests_Update()
 assert(not star:IsShown(), 'Stars stay hidden while the option is off')
 SlashCmdList.SQOL('fq')
-assert(star:IsShown() and #frames == framesBefore + 1, 'Turning it on again reuses the star')
+assert(star:IsShown() and #frames == framesBefore, 'Turning it on again reuses the star')
 newQuestButton.questID = 176
 QuestLogQuests_Update()
 assert(not star:IsShown(), 'A reused title button for an original quest hides the star')

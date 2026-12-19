@@ -49,13 +49,16 @@ end
 local function SQOL_Range_ForEachAction(func)
     local eventsFrame = rawget(_G, "ActionBarButtonEventsFrame")
     local buttons = type(eventsFrame) == "table" and eventsFrame.frames
-    local sawButton = false
+    local sawButton, restricted = false, false
 
     if type(buttons) == "table" then
         for _, button in pairs(buttons) do
-            if type(button) == "table" and button.IsVisible and button:IsVisible() then
+            if type(button) == "table" and button.IsVisible then
+                local visible = button:IsVisible()
                 local slot = button.action
-                if SQOL_Range_HasAction(slot) then
+                if not SQOL.CanUseValue(visible) or (visible and not SQOL.CanUseValue(slot)) then
+                    restricted = true
+                elseif visible and SQOL_Range_HasAction(slot) then
                     sawButton = true
                     func(slot)
                 end
@@ -63,7 +66,8 @@ local function SQOL_Range_ForEachAction(func)
         end
     end
 
-    if not sawButton then
+    -- Unknown visibility does not mean another addon replaced all buttons.
+    if not sawButton and not restricted then
         for slot = 1, MAX_ACTION_SLOT do
             if SQOL_Range_HasAction(slot) then
                 func(slot)
@@ -78,10 +82,11 @@ end
 -- item macros are skipped.
 local function SQOL_Range_GetOffensiveSpell(slot)
     local actionType, id, subType = GetActionInfo(slot)
+    if not SQOL.CanUseValue(actionType) then return nil end
     local spellID
     if actionType == "spell" then
         spellID = id
-    elseif actionType == "macro" and subType == "spell" then
+    elseif actionType == "macro" and SQOL.CanUseValue(subType) and subType == "spell" then
         spellID = id
     end
     if type(spellID) ~= "number" or not SQOL.CanUseValue(spellID) then
@@ -295,7 +300,7 @@ local function SQOL_Range_GetAnchor()
         local unitFrame = ok and type(nameplate) == "table" and nameplate.UnitFrame
         if unitFrame then
             local objectiveText = nameplate.SQOLObjectiveText
-            if objectiveText and objectiveText:IsShown() then
+            if objectiveText and SQOL_Range_IsTrue(objectiveText:IsShown()) then
                 return "BOTTOM", objectiveText, "TOP", 0, 2
             end
             -- Blizzard's layout doesn't match a replacement plate (e.g. Platynator).
@@ -310,7 +315,7 @@ local function SQOL_Range_GetAnchor()
     end
 
     local targetFrame = rawget(_G, "TargetFrame")
-    if not (targetFrame and targetFrame.IsVisible and targetFrame:IsVisible()) then
+    if not (targetFrame and targetFrame.IsVisible and SQOL_Range_IsTrue(targetFrame:IsVisible())) then
         return nil
     end
     local container = targetFrame.TargetFrameContainer

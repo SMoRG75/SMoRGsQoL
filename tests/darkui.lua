@@ -340,6 +340,12 @@ do
     ns.CanUseValue = function(value) return value ~= secret end
     fire("UNIT_POWER_UPDATE", "player", "MANA")
     assert(panel.secondary.value == secret)
+    AlternatePowerBar.shown = secret
+    fire("UNIT_DISPLAYPOWER", "player")
+    assert(not panel.secondary.shown, "Hide secondary power when its visibility is restricted")
+    AlternatePowerBar.shown = true
+    fire("UNIT_DISPLAYPOWER", "player")
+    assert(panel.secondary.shown)
     ns.CanUseValue = function() return true end
     AlternatePowerBar:Hide()
     assert(not panel.secondary.shown and panel.power.points.BOTTOMLEFT[2] == 0)
@@ -796,7 +802,17 @@ cast.BorderShield, cast.CastTimeText, cast.Text = widget(), widget(), widget()
 cast:SetStatusBarTexture("native-cast")
 TargetFrame.spellbar = fixed()
 TargetFrame.spellbar.Border = widget()
+ns.CanUseValue = function(value) return value ~= secret end
+function TargetFrame.spellbar:GetFrameLevel() return secret end
+TargetFrame.spellbar.TextBorder = widget()
+TargetFrame.spellbar.TextBorder.shown = secret
 toggle("DarkCastBars", true)
+for _, f in ipairs(frames) do
+    if f.parent == TargetFrame.spellbar then
+        assert(f.points.TOPLEFT[1] == TargetFrame.spellbar, "Use the bar when border visibility is restricted")
+    end
+end
+ns.CanUseValue = function() return true end
 assert(cast.Background.alpha == 0 and cast.Border.alpha == 0 and cast.TextBorder.alpha == 0)
 assert(cast.CastTimeText.flags == "OUTLINE" and cast.BorderShield.alpha == .8 and cast.fill.path == "native-cast")
 assert(TargetFrame.spellbar.Border.alpha == 0)
@@ -860,6 +876,15 @@ block.HeaderText.truncated = true
 ObjectiveTrackerFrame:Update()
 assert(block.HeaderText.text == "A long quest title")
 block.HeaderText.truncated = false
+do
+    local height = block.HeaderText.GetStringHeight
+    ns.CanUseValue = function(value) return value ~= 17 end
+    function block.HeaderText:GetStringHeight() return self.text:find("^%[") and 17 or 20 end
+    ObjectiveTrackerFrame:Update()
+    assert(block.HeaderText.text == "A long quest title", "Restore the title if its new height is restricted")
+    block.HeaderText.GetStringHeight = height
+    ns.CanUseValue = function() return true end
+end
 ObjectiveTrackerFrame:Update()
 assert(completed.g == 1 and completed.flags == "OUTLINE")
 toggle("DarkQuestTracker", false)

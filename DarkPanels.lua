@@ -59,8 +59,11 @@ local function QuestLevel(label, level)
     if not level or level <= 0 or not text or text == "" or text:find("%[%d+%]") then return end
     local styled = string.format("[%d] %s", level, text)
     local height = label:GetStringHeight()
+    if not SQOL.CanUseValue(height) or type(height) ~= "number" then return end
     label:SetText(styled)
-    if label:IsTruncated() or label:GetStringHeight() > height then
+    local truncated, newHeight = label:IsTruncated(), label:GetStringHeight()
+    if not SQOL.CanUseValue(truncated) or truncated or not SQOL.CanUseValue(newHeight)
+        or type(newHeight) ~= "number" or newHeight > height then
         label:SetText(text)
     else
         titles[label] = { original = text, styled = styled, level = level }
@@ -70,9 +73,10 @@ end
 local function Quest(block)
     local id = block.poiQuestID or block.id
     local level, complete
-    if type(id) == "number" and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
+    if SQOL.CanUseValue(id) and type(id) == "number" and C_QuestLog and C_QuestLog.GetLogIndexForQuestID then
         local info = SQOL.GetQuestLogInfo(C_QuestLog.GetLogIndexForQuestID(id))
-        if info then level, complete = info.level, info.isComplete end
+        if info and SQOL.CanUseValue(info.level) then level = info.level end
+        if info and SQOL.CanUseValue(info.isComplete) then complete = info.isComplete end
     end
     local color = level and level > 0 and GetQuestDifficultyColor and GetQuestDifficultyColor(level)
     if color then

@@ -49,7 +49,10 @@ function UI.Panel(parent, anchor, rim, opacity, slim)
     local pad = slim and 4 or 3
     frame:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
     frame:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
-    frame:SetFrameLevel(rim and parent:GetFrameLevel() + 3 or math.max(0, parent:GetFrameLevel() - 1))
+    local level = parent:GetFrameLevel()
+    if SQOL.CanUseValue(level) and type(level) == "number" then
+        frame:SetFrameLevel(rim and level + 3 or math.max(0, level - 1))
+    end
     frame:SetAlpha(opacity or 1)
     local uv = { 0, .25, .75, 1 }
     local corner = slim and 7 or 10
@@ -244,7 +247,8 @@ local function SkinCast(bar)
     if not bar or (bar.IsForbidden and bar:IsForbidden()) or not bar.Border then return end
     local skin = casts[bar]
     if not skin then
-        local anchor = bar.TextBorder and bar.TextBorder:IsShown() and bar.TextBorder or bar
+        local shown = bar.TextBorder and bar.TextBorder:IsShown()
+        local anchor = SQOL.CanUseValue(shown) and shown and bar.TextBorder or bar
         skin = { background = UI.Panel(bar, anchor, false, 1, true),
             rim = UI.Panel(bar, anchor, true, 1, true) }
         casts[bar] = skin
