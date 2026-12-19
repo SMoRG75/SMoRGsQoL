@@ -159,6 +159,50 @@ local function UpdatePower(panel, unit)
     panel.power:Show()
 end
 
+-- Prefer the actual NPC plate, including tap and threat colors. Blizzard may
+-- hide the plate or restrict its data in instances, so never require access.
+local function PlateColor()
+    local plate = C_NamePlate.GetNamePlateForUnit("target")
+    if not plate or (plate.IsForbidden and plate:IsForbidden()) then return end
+    local frame = plate.UnitFrame or plate.unitFrame
+    if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
+    local group = frame.HealthBarsContainer
+    local health = frame.healthBar or frame.HealthBar or (group and (group.healthBar or group.HealthBar))
+    if health and health.GetStatusBarColor then return health:GetStatusBarColor() end
+end
+
+local function ReadableRGB(r, g, b)
+    return SQOL.CanUseValue(r) and SQOL.CanUseValue(g) and SQOL.CanUseValue(b)
+        and type(r) == "number" and type(g) == "number" and type(b) == "number"
+end
+
+local function TargetColor()
+    if not UnitIsPlayer then return end
+    local player = UnitIsPlayer("target")
+    if not SQOL.CanUseValue(player) then return end
+    if not player then
+        if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
+            local ok, r, g, b = pcall(PlateColor)
+            if ok and ReadableRGB(r, g, b) then return r, g, b end
+        end
+        if UnitSelectionColor then
+            local r, g, b = UnitSelectionColor("target")
+            if ReadableRGB(r, g, b) then return r, g, b end
+        end
+    end
+    local color = SQOL.UnitColor("target")
+    if color and ReadableRGB(color.r, color.g, color.b) then return color.r, color.g, color.b end
+end
+
+local function UpdateTargetColor()
+    local panel = skins.target
+    if not panel or not UnitExists("target") then return end
+    local r, g, b = TargetColor()
+    local fill = panel.health:GetStatusBarTexture()
+    fill:SetTexture(r and "Interface\\Buttons\\WHITE8X8" or UI.media .. "Silver")
+    panel.health:SetStatusBarColor(r or 1, g or 1, b or 1)
+end
+
 local function UpdateUnit(unit)
     local panel = skins[unit]
     if not panel then return end
@@ -181,6 +225,7 @@ local function UpdateUnit(unit)
     end
     UpdateHealth(panel, unit)
     UpdatePower(panel, unit)
+    if unit == "target" then UpdateTargetColor() end
     panel:Show()
 end
 
@@ -193,6 +238,16 @@ end
 
 local healthEvents = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true }
 local powerEvents = { UNIT_POWER_UPDATE = true, UNIT_MAXPOWER = true, UNIT_DISPLAYPOWER = true }
+local colorEvents = { UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_SITUATION_UPDATE = true }
+local colorQueued = false
+local function ScheduleTargetColor()
+    if colorQueued then return end
+    colorQueued = true
+    C_Timer.After(0, function()
+        colorQueued = false
+        if enabled then UpdateTargetColor() end
+    end)
+end
 local function Register(event)
     -- RegisterUnitEvent accepts at most four units per event and frame.
     events:RegisterUnitEvent(event, "player", "target", "focus")
@@ -207,6 +262,8 @@ events:SetScript("OnEvent", function(_, event, unit)
         UpdateUnit("focustarget")
     elseif event == "UNIT_TARGET" then
         UpdateUnit(unit .. "target")
+    elseif colorEvents[event] or event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
+        ScheduleTargetColor()
     elseif skins[unit] and UnitExists(unit) then
         if healthEvents[event] then
             UpdateHealth(skins[unit], unit)
@@ -243,6 +300,9 @@ function UI.styles.DarkUnitFrames(on)
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
+            for event in pairs(colorEvents) do events:RegisterUnitEvent(event, "target") end
+            events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+            events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
             for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE" }) do
                 targets:RegisterUnitEvent(event, "targettarget", "focustarget")
             end

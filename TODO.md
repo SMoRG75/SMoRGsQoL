@@ -2,11 +2,14 @@
 
 ## Mørkt udseende — afprøvning i spillet
 
-De fire valg under **Interface** og XP-/reputation-bjælkerne under **Reputation & XP** er slået fra som standard. Brug Blizzards egne rammer uden andre addons, der erstatter dem.
+De mørke udseender under **Interface** og **Reputation & XP** er slået fra som standard. Brug Blizzards egne rammer uden andre addons, der erstatter dem.
 
 - [x] WoW Forever — brugeren har bekræftet udseendet af unitframes, actionbars, quest tracker og damage meter med billeder den 18. december 2026.
 - [x] WoW Forever — brugeren har den 18. december 2026 godkendt udseendet af XP- og reputation-bjælkerne med centreret tekst og farvede tal.
-- [ ] Retail — kontrollér udseendet af alle fem valg.
+- [ ] Retail — kontrollér de oprindelige fem udseender.
+- [ ] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
+- [ ] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.
+- [ ] Begge klienter — prøv `/sqol damageheight` på normale og kritiske træffere, efter `/reload` og ved deaktivering.
 - [ ] Begge klienter — kontrollér opdatering af rested XP og skift mellem XP, reputation og andre bjælker.
 - [x] WoW Forever — brugeren har bekræftet, at rettelsen af kampmarkeringen, målets ressourcebjælke og portrættet på målets mål virker.
 - [ ] Retail — prøv Dark unit frames i kamp. Kontrollér, at den røde ring, skadetal og navnebaggrund er væk, at ressourcebjælken kun vises nederst på mål med ressourcer, og at den lille ramme viser portrættet.

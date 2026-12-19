@@ -11,6 +11,9 @@ local SQOL_CHAT_PREFIX = "|cff33ff99SQoL:|r "
 ------------------------------------------------------------
 function SQOL.Init(reset)
     local previous = SQOL.DB
+    if reset and previous and previous.DamageNumberHeights then
+        SQOL.RestoreDamageHeights(previous)
+    end
     -- Ensure SavedVariables table exists
     if reset or type(SQOL_DB) ~= "table" then
         SQOL_DB = {}
@@ -449,6 +452,9 @@ function SQOL.ApplyOption(key)
             if SQOL.iLvlHolder then SQOL.iLvlHolder:Hide() end
         end
 
+    elseif key == "RaiseDamageNumbers" then
+        SQOL.ApplyDamageHeights()
+
     elseif key == "DamageTextFont" then
         if SQOL.DB.DamageTextFont then
             SQOL.ApplyDamageTextFont()
@@ -558,6 +564,9 @@ local SQOL_COMMANDS = {
     { names = { "squareminimap", "sqm" }, key = "SquareMinimap" },
     { names = { "darkunits" }, key = "DarkUnitFrames" },
     { names = { "darkbars" }, key = "DarkActionBars" },
+    { names = { "darkcast" }, key = "DarkCastBars" },
+    { names = { "darkbags" }, key = "DarkBagBar" },
+    { names = { "darkmicro" }, key = "DarkMicroMenu" },
     { names = { "darkquests" }, key = "DarkQuestTracker" },
     { names = { "darkmeter" }, key = "DarkDamageMeter" },
     { names = { "darkxp", "darkrep" }, key = "DarkProgressBars" },
@@ -630,6 +639,7 @@ local SQOL_COMMANDS = {
     { names = { "range", "rng" }, key = "ShowRangeIndicator" },
     { names = { "wowhead", "wh" }, key = "ShowWowheadLinks" },
     { names = { "damagefont", "df" }, key = "DamageTextFont" },
+    { names = { "damageheight" }, key = "RaiseDamageNumbers" },
     { names = { "cursor", "cs" }, key = "CursorShakeHighlight" },
     { names = { "cursorflash", "cf" }, desc = L["Flash the cursor highlight once"],
       run = function() SQOL.CursorShake_FlashNow(0.8) end },
@@ -755,6 +765,7 @@ f:SetScript("OnEvent", function(self, event, ...)
     if event == "PLAYER_LOGIN" then
         SQOL.Init()
         SQOL.DisableUnavailableOptions()
+        if SQOL.DB.RaiseDamageNumbers then SQOL.ApplyDamageHeights() end
         SQOL.RepMemory_Init()
         SQOL.QuestAutomation_OnOptionChanged()
         SQOL.BuffThanks_OnOptionChanged()

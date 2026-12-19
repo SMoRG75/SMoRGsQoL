@@ -81,29 +81,47 @@ local bars = { "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight",
     "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7" }
 local buttons, art = {}, {}
 
-local function SkinButton(button)
-    local icon = button.icon or button.Icon
-    if not icon then return end
-    local skin = buttons[button]
+-- Micro buttons overlap their neighbors slightly. Inset the artwork without
+-- changing the hit area, layout, normal icon or notification overlays.
+local function ButtonTrim(cache, button, icon, inset)
+    local skin = cache[button]
     if not skin then
         local slot = button:CreateTexture(nil, "BACKGROUND", nil, -7)
-        slot:SetAllPoints(button)
-        slot:SetColorTexture(.025, .032, .046, .42)
-        local mask = UI.Mask(button, button)
+        slot:SetPoint("TOPLEFT", inset, -inset)
+        slot:SetPoint("BOTTOMRIGHT", -inset, inset)
+        slot:SetColorTexture(.025, .032, .046, cache == buttons and .42 or .83)
+        local mask = UI.Mask(button, inset > 0 and slot or button)
         slot:AddMaskTexture(mask)
         local rim = button:CreateTexture(nil, "OVERLAY", nil, 6)
-        rim:SetPoint("TOPLEFT", -4, 4)
-        rim:SetPoint("BOTTOMRIGHT", 4, -4)
+        local pad = inset > 0 and 2 or 4
+        rim:SetPoint("TOPLEFT", slot, "TOPLEFT", -pad, pad)
+        rim:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", pad, -pad)
         rim:SetTexture(UI.media .. "Rim")
         skin = { slot = slot, mask = mask, rim = rim, icon = icon }
-        buttons[button] = skin
+        cache[button] = skin
     end
     if not skin.applied then
-        icon:AddMaskTexture(skin.mask)
+        if skin.icon then skin.icon:AddMaskTexture(skin.mask) end
         skin.slot:Show()
         skin.rim:Show()
         skin.applied = true
     end
+end
+
+local function RestoreButtons(cache, state)
+    for _, skin in pairs(cache) do
+        if skin.icon and skin.applied then skin.icon:RemoveMaskTexture(skin.mask) end
+        skin.slot:Hide()
+        skin.rim:Hide()
+        skin.applied = nil
+    end
+    UI.Restore(state)
+end
+
+local function SkinButton(button)
+    local icon = button.icon or button.Icon
+    if not icon then return end
+    ButtonTrim(buttons, button, icon, 0)
     UI.Fade(art, button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
     UI.Fade(art, button.SlotBackground)
     UI.Fade(art, button.SlotArt)
@@ -114,13 +132,7 @@ end
 
 function UI.styles.DarkActionBars(enabled)
     if not enabled then
-        for _, skin in pairs(buttons) do
-            skin.icon:RemoveMaskTexture(skin.mask)
-            skin.slot:Hide()
-            skin.rim:Hide()
-            skin.applied = nil
-        end
-        UI.Restore(art)
+        RestoreButtons(buttons, art)
         return
     end
     for _, name in ipairs(bars) do
@@ -135,6 +147,93 @@ function UI.styles.DarkActionBars(enabled)
             end
         end
     end
+end
+
+local bags, bagArt, menu, menuArt = {}, {}, {}, {}
+local bagNames = { "MainMenuBarBackpackButton", "KeyRingButton", "CharacterReagentBag0Slot",
+    "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" }
+local hookedBags
+
+local function FadeDividers(bar)
+    if not active.DarkBagBar then return end
+    for _, key in ipairs({ "HorizontalDividersPool", "VerticalDividersPool" }) do
+        local pool = bar[key]
+        if pool and pool.EnumerateActive then
+            for divider in pool:EnumerateActive() do UI.Fade(bagArt, divider) end
+        end
+    end
+end
+
+function UI.styles.DarkBagBar(on)
+    if not on then return RestoreButtons(bags, bagArt) end
+    if BagsBar then
+        UI.Fade(bagArt, BagsBar.BorderArt)
+        UI.Fade(bagArt, BagsBar.BackgroundArt)
+        FadeDividers(BagsBar)
+        if BagsBar.UpdateDividers and hookedBags ~= BagsBar then
+            hooksecurefunc(BagsBar, "UpdateDividers", FadeDividers)
+            hookedBags = BagsBar
+        end
+    end
+    for _, key in ipairs(bagNames) do
+        local button = _G[key]
+        if button then
+            local icon = button.icon or button.Icon
+            ButtonTrim(bags, button, icon, 0)
+            -- The Retail backpack picture is itself the normal texture.
+            if icon and (SQOL.IsForever or button ~= MainMenuBarBackpackButton) then
+                UI.Fade(bagArt, button.NormalTexture or (button.GetNormalTexture and button:GetNormalTexture()))
+            end
+            UI.Font(bagArt, button.FreeSlots, nil, 1, 1, 1)
+        end
+    end
+end
+
+function UI.styles.DarkMicroMenu(on)
+    if not on then return RestoreButtons(menu, menuArt) end
+    if not MicroMenu then return end
+    UI.Fade(menuArt, MicroMenu.BorderArt)
+    UI.Fade(menuArt, MicroMenu.BackgroundArt)
+    for _, button in ipairs({ MicroMenu:GetChildren() }) do
+        if not (button.IsForbidden and button:IsForbidden()) and button.Background and button.GetNormalTexture then
+            ButtonTrim(menu, button, nil, 3)
+            UI.Fade(menuArt, button.Background)
+            UI.Fade(menuArt, button.PushedBackground)
+        end
+    end
+end
+
+local casts, castArt = {}, {}
+local function SkinCast(bar)
+    if not bar or not bar.Border then return end
+    local skin = casts[bar]
+    if not skin then
+        local anchor = bar.TextBorder and bar.TextBorder:IsShown() and bar.TextBorder or bar
+        skin = { background = UI.Panel(bar, anchor, false, 1, true),
+            rim = UI.Panel(bar, anchor, true, 1, true) }
+        casts[bar] = skin
+    end
+    skin.background:Show()
+    skin.rim:Show()
+    UI.Fade(castArt, bar.Background)
+    UI.Fade(castArt, bar.Border)
+    UI.Fade(castArt, bar.TextBorder)
+    UI.Font(castArt, bar.Text, nil, 1, 1, 1)
+    UI.Font(castArt, bar.CastTimeText, nil, 1, 1, 1)
+end
+
+function UI.styles.DarkCastBars(on)
+    if not on then
+        for _, skin in pairs(casts) do
+            skin.background:Hide()
+            skin.rim:Hide()
+        end
+        UI.Restore(castArt)
+        return
+    end
+    SkinCast(PlayerCastingBarFrame or CastingBarFrame)
+    SkinCast(TargetFrame and TargetFrame.spellbar or TargetFrameSpellBar)
+    SkinCast(FocusFrame and FocusFrame.spellbar or FocusFrameSpellBar)
 end
 
 function UI.Apply(key)
@@ -160,6 +259,9 @@ events:SetScript("OnEvent", function(_, event, name)
         if name == "Blizzard_DamageMeter" then UI.Apply("DarkDamageMeter") end
         if name == "Blizzard_ObjectiveTracker" then UI.Apply("DarkQuestTracker") end
         if name == "Blizzard_StatusTrackingBar" then UI.Apply("DarkProgressBars") end
+        if name == "Blizzard_MicroMenu" then UI.Apply("DarkMicroMenu") end
+        if name == "Blizzard_MainMenuBarBagButtons" then UI.Apply("DarkBagBar") end
+        if name == "Blizzard_UIPanels_Game" or name == "Blizzard_UnitFrame" then UI.Apply("DarkCastBars") end
     elseif event == "PLAYER_REGEN_ENABLED" then
         events:UnregisterEvent(event)
         UI.Refresh()

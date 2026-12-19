@@ -12,6 +12,7 @@ local function widget()
     function w:SetScript(_, handler) self.handler = handler end
     function w:Hide() self.shown = false end
     function w:Show() self.shown = true end
+    function w:IsShown() return self.shown end
     function w:CreateTexture() return widget() end
     w.CreateMaskTexture, w.CreateFontString = w.CreateTexture, w.CreateTexture
     function w:AddMaskTexture(mask) assert(not self.masks[mask]); self.masks[mask] = true end
@@ -40,10 +41,11 @@ local function widget()
     function w:SetValue(n) self.value = n end
     function w:SetMinMaxValues(_, max) self.max = max end
     for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
-        "SetSize", "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord", "SetStatusBarColor" }) do
+        "SetSize", "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
         w[key] = function() end
     end
     function w:EnableMouse(value) assert(not value) end
+    function w:SetStatusBarColor(r, g, b) self.color = { r, g, b } end
     function w:SetPoint(point, ...) self.points = self.points or {}; self.points[point] = { ... } end
     return w
 end
@@ -82,7 +84,7 @@ function InCombatLockdown() return combat end
 C_Timer = { After = function(_, fn) fn() end }
 local ns = { ADDON_NAME = "SMoRGsQoL", DB = {}, CanUseValue = function() return true end,
     UpdatePlayerFrameIlvlAnchor = function() end }
-for _, file in ipairs({ "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
+for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
     assert(loadfile(file))("SMoRGsQoL", ns)
 end
 local function toggle(key, on)
@@ -158,6 +160,30 @@ fire("PLAYER_TARGET_CHANGED")
 assert(targetPanel.shown and targetPanel.name.text == "2 | New")
 assert(targetPanel.power.shown and targetPanel.power.value == 10)
 assert(targetPanel.power.points.BOTTOMLEFT and targetPanel.power.points.BOTTOMRIGHT)
+local playerTarget = true
+function UnitIsPlayer() return playerTarget end
+function UnitClass() return "Mage", "MAGE" end
+RAID_CLASS_COLORS = { MAGE = { r = .25, g = .78, b = .92 } }
+function UnitSelectionColor() return 1, 1, 0 end
+local colorBar = { GetStatusBarColor = function() return .85, .1, .2 end }
+local plate = { UnitFrame = { HealthBarsContainer = { healthBar = colorBar } } }
+C_NamePlate = { GetNamePlateForUnit = function() return plate end }
+fire("PLAYER_TARGET_CHANGED")
+assert(targetPanel.health.color[1] == .25 and targetPanel.health.color[3] == .92)
+assert(panel.health.fill.path:find("DarkSilver", 1, true))
+playerTarget = false
+fire("UNIT_FACTION", "target")
+assert(targetPanel.health.color[1] == .85 and targetPanel.health.color[2] == .1)
+function plate:IsForbidden() return true end
+fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
+assert(targetPanel.health.color[1] == 1 and targetPanel.health.color[3] == 0)
+local secret = {}
+ns.CanUseValue = function(value) return value ~= secret end
+playerTarget = secret
+fire("PLAYER_TARGET_CHANGED")
+assert(targetPanel.health.fill.path:find("DarkSilver", 1, true), "Do not retain a previous target color")
+ns.CanUseValue = function() return true end
+playerTarget = true
 -- Pass the restricted value directly to the bar. Arithmetic on it would fail.
 hp, CurveConstants = {}, { ScaleTo100 = {} }
 function UnitHealthPercent(_, _, scale) assert(scale == CurveConstants.ScaleTo100); return 42 end
@@ -171,6 +197,48 @@ assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
 assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
+PlayerCastingBarFrame = fixed()
+local cast = PlayerCastingBarFrame
+cast.TextBorder, cast.Border, cast.Background = widget(), widget(), widget()
+cast.BorderShield, cast.CastTimeText, cast.Text = widget(), widget(), widget()
+cast:SetStatusBarTexture("native-cast")
+TargetFrame.spellbar = fixed()
+TargetFrame.spellbar.Border = widget()
+toggle("DarkCastBars", true)
+assert(cast.Background.alpha == 0 and cast.Border.alpha == 0 and cast.TextBorder.alpha == 0)
+assert(cast.CastTimeText.flags == "OUTLINE" and cast.BorderShield.alpha == .8 and cast.fill.path == "native-cast")
+assert(TargetFrame.spellbar.Border.alpha == 0)
+toggle("DarkCastBars", false)
+assert(cast.Background.alpha == .8 and cast.CastTimeText.flags == "" and TargetFrame.spellbar.Border.alpha == .8)
+BagsBar, MicroMenu = fixed(), fixed()
+BagsBar.BorderArt, MicroMenu.BackgroundArt = widget(), widget()
+local divider = widget()
+BagsBar.HorizontalDividersPool = { EnumerateActive = function() return pairs({ [divider] = true }) end }
+function BagsBar:UpdateDividers() end
+MainMenuBarBackpackButton, CharacterBag0Slot = fixed(), fixed()
+MainMenuBarBackpackButton.NormalTexture, MainMenuBarBackpackButton.icon = widget(), widget()
+CharacterBag0Slot.NormalTexture, CharacterBag0Slot.icon = widget(), widget()
+local micro = fixed()
+micro.Background, micro.image = widget(), widget()
+function micro:GetNormalTexture() return self.image end
+function MicroMenu:GetChildren() return micro end
+toggle("DarkBagBar", true)
+assert(BagsBar.BorderArt.alpha == 0 and MainMenuBarBackpackButton.NormalTexture.alpha == .8)
+assert(CharacterBag0Slot.NormalTexture.alpha == 0 and next(CharacterBag0Slot.icon.masks))
+assert(divider.alpha == 0 and micro.Background.alpha == .8)
+toggle("DarkMicroMenu", true)
+assert(micro.Background.alpha == 0 and micro.image.alpha == .8)
+fire("EDIT_MODE_LAYOUTS_UPDATED")
+toggle("DarkBagBar", false)
+assert(CharacterBag0Slot.NormalTexture.alpha == .8 and not next(CharacterBag0Slot.icon.masks))
+assert(divider.alpha == .8 and micro.Background.alpha == 0)
+ns.IsForever = true
+toggle("DarkBagBar", true)
+assert(MainMenuBarBackpackButton.NormalTexture.alpha == 0)
+toggle("DarkBagBar", false)
+ns.IsForever = false
+toggle("DarkMicroMenu", false)
+assert(micro.Background.alpha == .8 and MicroMenu.BackgroundArt.alpha == .8)
 toggle("DarkQuestTracker", true)
 ObjectiveTrackerFrame = fixed()
 ObjectiveTrackerFrame.NineSlice = widget()

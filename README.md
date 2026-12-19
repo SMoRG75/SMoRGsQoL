@@ -42,10 +42,13 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
 
 **Interface**
-- **Dark UI** — five independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other four options are under **Interface**.
+- **Dark UI** — eight independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
   - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
-  - `/sqol darkunits` — square portraits, level, name, silver health bar, health percentage and a thin resource bar when the player, target or focus has a resource. Target-of-target and focus-target frames show a compact portrait, name and health bar.
+  - `/sqol darkunits` — square portraits, level, name, health percentage and a thin resource bar. The target health bar uses class colors for players and nameplate colors for NPCs. Without a readable nameplate it uses the NPC's selection color. Unavailable colors fall back to silver. Target-of-target and focus-target frames show a compact portrait, name and health bar.
   - `/sqol darkbars` — rounded action buttons, dark empty slots and outlined key bindings. Edit Mode still controls bar placement, rows, spacing and visibility.
+  - `/sqol darkcast` — dark cast bars for player, target and focus. Keeps the original spell fill, timer and shield.
+  - `/sqol darkbags` — dark, rounded bag slots. Keeps the backpack counter and bag icons.
+  - `/sqol darkmicro` — dark micro menu buttons with the original icons and notifications.
   - `/sqol darkquests` — a translucent objective tracker with warm headings and colored quest titles. Blizzard controls the quest list, grouping and buttons.
   - `/sqol darkmeter` — dark panels and silver rows on Blizzard's built-in damage meter. Enable the meter in the game settings to see it.
   - The skins use Blizzard's frames. Disable any other addon module replacing the same frames before testing. Restart the game after installing the new files.
@@ -56,6 +59,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 🟦 **Square minimap** with a thin black border; addon minimap buttons follow the square edge.
 - ✅ **Hide completed achievements** by default.
 - 🖋️ **Custom damage text font** and 🖱️ **cursor shake highlight**.
+- **Raise damage numbers** — `/sqol damageheight` raises the starting height of normal and critical hits on clients with both height settings. This changes game settings that can persist when the addon is disabled. Toggle it off before removing the addon to restore your previous values. The position relative to the nameplate depends on the camera and target.
 
 ## Classic clients
 

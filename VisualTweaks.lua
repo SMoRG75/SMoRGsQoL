@@ -17,6 +17,59 @@ function SQOL.RestoreDamageTextFont()
     DAMAGE_TEXT_FONT = defaultDamageFont
 end
 
+-- Outgoing damage is drawn by the game. Preserve the difference between
+-- normal hits and crits, and never add the offset twice after a reload.
+local heightCVars = { "WorldTextScreenY_v2", "WorldTextCritScreenY_v2" }
+local heightOffset = .035
+
+local function ReadHeight(name)
+    if not C_CVar or not C_CVar.GetCVar then return end
+    local ok, value = pcall(C_CVar.GetCVar, name)
+    if ok and SQOL.CanUseValue(value) then return tonumber(value) end
+end
+
+function SQOL.CanRaiseDamageNumbers()
+    return not SQOL.IsClassic and C_CVar and C_CVar.SetCVar
+        and ReadHeight(heightCVars[1]) ~= nil and ReadHeight(heightCVars[2]) ~= nil
+end
+
+local function SameHeight(a, b)
+    return type(a) == "number" and type(b) == "number" and math.abs(a - b) < .000001
+end
+
+function SQOL.RestoreDamageHeights(db)
+    local saved = db.DamageNumberHeights
+    if type(saved) ~= "table" then return end
+    for _, name in ipairs(heightCVars) do
+        local before = saved[name]
+        -- Leave any subsequent manual adjustment alone.
+        if type(before) == "number" and SameHeight(ReadHeight(name), before + heightOffset)
+            and C_CVar.SetCVar then
+            pcall(C_CVar.SetCVar, name, tostring(before))
+        end
+    end
+    db.DamageNumberHeights = nil
+end
+
+function SQOL.ApplyDamageHeights()
+    local db = SQOL.DB
+    if not db.RaiseDamageNumbers then return SQOL.RestoreDamageHeights(db) end
+    if type(db.DamageNumberHeights) ~= "table" then db.DamageNumberHeights = {} end
+    local saved = db.DamageNumberHeights
+    for _, name in ipairs(heightCVars) do
+        local current = ReadHeight(name)
+        if type(saved[name]) ~= "number" then saved[name] = current end
+        local before = saved[name]
+        if SameHeight(current, before) and C_CVar.SetCVar then
+            pcall(C_CVar.SetCVar, name, tostring(before + heightOffset))
+        end
+        if not before or not SameHeight(ReadHeight(name), before + heightOffset) then
+            db.RaiseDamageNumbers = false
+            return SQOL.RestoreDamageHeights(db)
+        end
+    end
+end
+
 ------------------------------------------------------------
 -- Cursor shake highlight
 ------------------------------------------------------------
@@ -336,7 +389,7 @@ local function SQOL_ColorCode(color)
 end
 
 -- Class color for players, reaction color for NPCs; nil when unknown or secret.
-local function SQOL_UnitColor(unit)
+function SQOL.UnitColor(unit)
     local isPlayer = UnitIsPlayer(unit)
     if SQOL.CanUseValue(isPlayer) and isPlayer then
         local _, classFile = UnitClass(unit)
@@ -353,7 +406,7 @@ local function SQOL_UnitColor(unit)
 end
 
 local function SQOL_TooltipTarget_ColorCode(targetUnit)
-    local color = SQOL_UnitColor(targetUnit)
+    local color = SQOL.UnitColor(targetUnit)
     return color and SQOL_ColorCode(color) or "|cffffffff"
 end
 
@@ -461,7 +514,7 @@ local function SQOL_TooltipStyle_UnitColor(unit)
         local tapped = UnitIsTapDenied(unit)
         if SQOL.CanUseValue(tapped) and tapped then return SQOL_TOOLTIP_TAPPED_COLOR end
     end
-    return SQOL_UnitColor(unit)
+    return SQOL.UnitColor(unit)
 end
 
 -- Blizzard's difficulty color for the level, as on the target frame.

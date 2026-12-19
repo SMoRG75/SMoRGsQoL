@@ -96,6 +96,7 @@ SQOL.defaults = {
 
     -- Floating combat text damage numbers font.
     DamageTextFont = false,
+    RaiseDamageNumbers = false,
 
     -- Highlight the cursor when shaking the mouse.
     CursorShakeHighlight = false,
@@ -129,6 +130,9 @@ SQOL.defaults = {
 
     DarkUnitFrames = false,
     DarkActionBars = false,
+    DarkCastBars = false,
+    DarkBagBar = false,
+    DarkMicroMenu = false,
     DarkQuestTracker = false,
     DarkDamageMeter = false,
     DarkProgressBars = false,

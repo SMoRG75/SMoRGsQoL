@@ -1252,8 +1252,37 @@ assert(DAMAGE_TEXT_FONT:find('trashhand', 1, true) and sqol.CursorShakeFrame.scr
 SlashCmdList.SQOL('darkbars')
 SlashCmdList.SQOL('darkquests')
 SlashCmdList.SQOL('darkmeter')
+SlashCmdList.SQOL('darkcast')
+SlashCmdList.SQOL('darkbags')
+SlashCmdList.SQOL('darkmicro')
+assert(sqol.DB.DarkCastBars and sqol.DB.DarkBagBar and sqol.DB.DarkMicroMenu)
+local heights = { WorldTextScreenY_v2 = "0.015", WorldTextCritScreenY_v2 = "0.0275" }
+local blockCrit = false
+C_CVar = {
+    GetCVar = function(name) return heights[name] end,
+    SetCVar = function(name, value)
+        if blockCrit and name == "WorldTextCritScreenY_v2" then error("read only") end
+        heights[name] = value
+    end,
+}
+assert(sqol.CanRaiseDamageNumbers() and not sqol.DB.RaiseDamageNumbers)
+SlashCmdList.SQOL('damageheight')
+assert(tonumber(heights.WorldTextScreenY_v2) == .05 and tonumber(heights.WorldTextCritScreenY_v2) == .0625)
+sqol.ApplyDamageHeights()
+assert(tonumber(heights.WorldTextScreenY_v2) == .05, 'Height must not accumulate on reload')
+heights.WorldTextCritScreenY_v2 = "0.03"
+SlashCmdList.SQOL('damageheight')
+assert(tonumber(heights.WorldTextScreenY_v2) == .015 and heights.WorldTextCritScreenY_v2 == "0.03")
+blockCrit = true
+SlashCmdList.SQOL('damageheight')
+assert(not sqol.DB.RaiseDamageNumbers and tonumber(heights.WorldTextScreenY_v2) == .015, 'Undo a partial write')
+blockCrit = false
+SlashCmdList.SQOL('damageheight')
 assert(sqol.DB.DarkActionBars and sqol.DB.DarkQuestTracker and sqol.DB.DarkDamageMeter)
 SlashCmdList.SQOL('reset')
+assert(not sqol.DB.DarkCastBars and not sqol.DB.DarkBagBar and not sqol.DB.DarkMicroMenu)
+assert(tonumber(heights.WorldTextScreenY_v2) == .015 and tonumber(heights.WorldTextCritScreenY_v2) == .03)
+C_CVar = nil
 assert(not sqol.DB.DarkActionBars and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter)
 assert(not sqol.DB.ColorProgress and UIErrorsFrame.events.UI_INFO_MESSAGE, 'Reset restores Blizzard info messages')
 assert(DAMAGE_TEXT_FONT == 'Fonts\\FRIZQT__.TTF', 'Reset restores the damage font')
