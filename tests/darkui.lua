@@ -391,6 +391,7 @@ slot.HorizontalDividersPool = { EnumerateActive = function() return pairs(divide
 function slot:GetShownBar() return self.bars[self.current] end
 function slot:ApplyPendingBarToShow(index) self.current = index end
 function slot:UpdateDividers(divider) dividers[divider] = true end
+function slot:CheckIfStillAnimating() end
 StatusTrackingBarManager = { barContainers = { slot }, bars = { legacy } }
 StatusTrackingBarInfo = { BarsEnum = { Experience = 1, Reputation = 2, Honor = 3 } }
 toggle("DarkProgressBars", true)
@@ -408,7 +409,48 @@ assert(slot.BarFrameTexture.alpha == 0 and extra.alpha == 0)
 local size = #frames
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 assert(#frames == size)
+-- On reload the shared border and dividers can return after entering the world.
+local callbacks = {}
+local after = C_Timer.After
+C_Timer.After = function(_, fn) callbacks[#callbacks + 1] = fn end
+local function flush()
+    local queue = callbacks
+    callbacks = {}
+    for _, fn in ipairs(queue) do fn() end
+end
+fire("PLAYER_ENTERING_WORLD", false, true)
+fire("LOADING_SCREEN_DISABLED")
+assert(#callbacks == 1, "Back-to-back load events should schedule only one refresh")
+slot.BarFrameTexture:SetAlpha(1)
+first:SetAlpha(1)
+rep.StatusBar.Background:SetAlpha(1)
+flush()
+assert(slot.BarFrameTexture.alpha == 0 and first.alpha == 0 and rep.StatusBar.Background.alpha == 0,
+    "Reload left the stock reputation frame or dividers visible")
+slot:ApplyPendingBarToShow(1)
+slot.BarFrameTexture:SetAlpha(1)
+extra:SetAlpha(1)
+slot:CheckIfStillAnimating()
+flush()
+assert(slot.BarFrameTexture.alpha == 0 and extra.alpha == 0, "Stock XP artwork returned after the fade")
+assert(#frames == size, "Reload duplicated XP/rep artwork")
+fire("LOADING_SCREEN_DISABLED")
+slot:ApplyPendingBarToShow(3)
+flush()
+assert(slot.BarFrameTexture.alpha == .8 and extra.alpha == .8, "A pending refresh must leave Honor alone")
+slot:ApplyPendingBarToShow(1)
+combat = true
+slot.BarFrameTexture:SetAlpha(1)
+fire("LOADING_SCREEN_DISABLED")
+flush()
+assert(slot.BarFrameTexture.alpha == 1, "Defer the reload refresh during combat")
+combat = false
+fire("PLAYER_REGEN_ENABLED")
+assert(slot.BarFrameTexture.alpha == 0)
+fire("LOADING_SCREEN_DISABLED")
 toggle("DarkProgressBars", false)
+flush()
+C_Timer.After = after
 slot:ApplyPendingBarToShow(1)
 assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
 assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)

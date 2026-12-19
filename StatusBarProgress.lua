@@ -167,6 +167,7 @@ local function SkinBarSet(owner, xp, rep)
         end
         if owner.ApplyPendingBarToShow then hooksecurefunc(owner, "ApplyPendingBarToShow", Changed) end
         if owner.UpdateDividers then hooksecurefunc(owner, "UpdateDividers", Changed) end
+        if owner.CheckIfStillAnimating then hooksecurefunc(owner, "CheckIfStillAnimating", Changed) end
     end
     RefreshContainer(owner)
 end
@@ -198,12 +199,23 @@ function SQOL.RefreshStatusBarProgress()
     end
 end
 
+local queued = false
 local events = CreateFrame("Frame")
+if UI then events:RegisterEvent("LOADING_SCREEN_DISABLED") end
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("PLAYER_ENTERING_WORLD")
 events:RegisterEvent("ADDON_LOADED")
 -- Blizzard does not rewrite the XP text when rested XP changes.
 events:RegisterEvent("UPDATE_EXHAUSTION")
-events:SetScript("OnEvent", function()
-    SQOL.RefreshStatusBarProgress()
+events:SetScript("OnEvent", function(_, event)
+    if event ~= "LOADING_SCREEN_DISABLED" then SQOL.RefreshStatusBarProgress() end
+    -- Blizzard can finish laying out both containers after PLAYER_ENTERING_WORLD.
+    -- Recheck on the next frame, using the current option and combat state.
+    if event ~= "PLAYER_ENTERING_WORLD" and event ~= "LOADING_SCREEN_DISABLED" then return end
+    if not UI or queued or not SQOL.DB or not SQOL.DB.DarkProgressBars then return end
+    queued = true
+    C_Timer.After(0, function()
+        queued = false
+        UI.Apply("DarkProgressBars")
+    end)
 end)

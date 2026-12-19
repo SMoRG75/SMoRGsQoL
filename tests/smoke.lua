@@ -186,6 +186,12 @@ assert(not sqol.DB.DarkUnitFrames and not sqol.DB.DarkActionBars
     and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter and not sqol.DB.DarkProgressBars)
 assert(sqol.iLvlHolder and not sqol.iLvlHolder:IsShown())
 
+-- A saved preference must survive login before Blizzard creates the bars.
+sqol.DB.DarkProgressBars = true
+sqol.DisableUnavailableOptions()
+assert(sqol.DB.DarkProgressBars, 'Login discarded the dark XP/rep preference before the bars loaded')
+sqol.SetOption('DarkProgressBars', false)
+
 -- Launcher: LDB object, minimap button (off by default) and addon compartment.
 local launcher = ldbObjects.SMoRGsQoL
 assert(launcher and launcher.type == 'launcher' and launcher.icon:find('smorgsqol', 1, true))

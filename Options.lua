@@ -139,7 +139,8 @@ SQOL.OptionSections = {
               isAvailable = SQOL_HasStatusTrackingBars },
             { key = "DarkProgressBars", label = L["Dark XP and reputation bars"],
               tooltip = L["Use a dark, rounded frame without dividers. Keep the bar colors, rested XP and Edit Mode positions."],
-              isAvailable = function() return not SQOL.IsClassic and SQOL_HasStatusTrackingBars() end },
+              -- The manager can load after login. Its absence must not clear the saved skin.
+              isAvailable = function() return not SQOL.IsClassic end },
             { key = "RepWatch", label = L["Auto-watch reputation gains"],
               tooltip = L["When a faction reputation changes, automatically switch your watched faction to the one that changed."] },
             { key = "RepMemory", label = L["Return to preferred reputation"],
