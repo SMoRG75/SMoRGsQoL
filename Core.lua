@@ -130,6 +130,7 @@ SQOL.defaults = {
 
     DarkUnitFrames = false,
     DarkPartyFrames = false,
+    DarkRaidFrames = false,
     DarkActionBars = false,
     DarkCastBars = false,
     DarkBagBar = false,

@@ -262,6 +262,7 @@ events:SetScript("OnEvent", function(_, event, name)
         if name == "Blizzard_MicroMenu" then UI.Apply("DarkMicroMenu") end
         if name == "Blizzard_MainMenuBarBagButtons" then UI.Apply("DarkBagBar") end
         if name == "Blizzard_UnitFrame" then UI.Apply("DarkPartyFrames") end
+        if name == "Blizzard_CompactRaidFrames" then UI.Apply("DarkRaidFrames") end
         if name == "Blizzard_UIPanels_Game" or name == "Blizzard_UnitFrame" then UI.Apply("DarkCastBars") end
     elseif event == "PLAYER_REGEN_ENABLED" then
         events:UnregisterEvent(event)

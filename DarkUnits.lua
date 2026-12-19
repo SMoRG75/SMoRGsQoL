@@ -332,26 +332,30 @@ function UI.styles.DarkUnitFrames(on)
     SQOL.UpdatePlayerFrameIlvlAnchor()
 end
 
--- Keep Blizzard's party health bars, heal predictions, role icons and auras.
--- Only the five compact party buttons and four regular members are eligible.
-local partySkins, partyHooks = {}, {}
+-- Keep Blizzard's health bars, heal predictions, role icons and auras.
+-- Separate caches let each layout restore its own artwork independently.
+local partySkins, raidSkins, partyHooks = {}, {}, {}
 local partyEvents = CreateFrame("Frame")
 local partyOn, partyQueued = false, false
 
-local function PartyUnit(frame)
+local function MemberUnit(frame, raid)
     if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
+    -- The raid container also enumerates compact party and arena groups.
+    if raid and (not CompactRaidGroupTypeEnum or frame.groupType ~= CompactRaidGroupTypeEnum.Raid
+        or frame.inUse == false) then return end
     local unit = frame.overrideUnit
     if not SQOL.CanUseValue(unit) then return end
     if unit == nil then unit = frame.unit end
     if not SQOL.CanUseValue(unit) then return end
     if unit == nil then unit = frame.unitToken end
-    if SQOL.CanUseValue(unit) and type(unit) == "string" and (unit == "player" or unit:match("^party[1-4]$")) then
-        return unit
-    end
+    if not SQOL.CanUseValue(unit) or type(unit) ~= "string" then return end
+    -- Edit Mode fills empty raid slots with player or party tokens.
+    if unit == "player" or unit:match("^party[1-4]$") then return unit end
+    if raid and unit:match("^raid%d+$") then return unit end
 end
 
 local function TintMember(skin)
-    local unit = PartyUnit(skin.frame)
+    local unit = MemberUnit(skin.frame, skin.raid)
     if not unit or not UnitExists(unit) then return end
     skin.tinting = true
     UpdateHealthColor(skin, unit)
@@ -392,8 +396,7 @@ local function BuildMember(frame, health, compact)
     if not compact and frame.Portrait and frame.PortraitMask then
         skin.portraitMask = UI.Mask(frame, frame.Portrait)
     end
-    -- Blizzard recolors the same bar as party members change. Remember its
-    -- latest color for disabling the skin, without hooking raid or nameplate code.
+    -- Remember the latest Blizzard color as members change. Hook only this bar.
     hooksecurefunc(health, "SetStatusBarColor", function(bar)
         if not skin.active or skin.tinting then return end
         skin.color = { bar:GetStatusBarColor() }
@@ -410,13 +413,15 @@ local function BuildMember(frame, health, compact)
     return skin
 end
 
-local function SkinMember(frame, compact)
-    if not PartyUnit(frame) then return end
+local function SkinMember(frame, compact, raid)
+    if not MemberUnit(frame, raid) then return end
     local container = frame.HealthBarContainer
     local health = compact and frame.healthBar or (container and container.HealthBar) or frame.HealthBar
     if not health or not health.GetStatusBarTexture or not health:GetStatusBarTexture() then return end
-    local skin = partySkins[frame] or BuildMember(frame, health, compact)
-    partySkins[frame] = skin
+    local cache = raid and raidSkins or partySkins
+    local skin = cache[frame] or BuildMember(frame, health, compact)
+    cache[frame] = skin
+    skin.raid = raid
     skin.used = true
     if not skin.active then
         skin.fill = health:GetStatusBarTexture()
@@ -441,6 +446,13 @@ local function SkinMember(frame, compact)
     skin.background:Show()
     skin.rim:Show()
     TintMember(skin)
+end
+
+local function RestoreUnused(cache)
+    for _, skin in pairs(cache) do
+        if not skin.used then RestoreMember(skin) end
+        skin.used = nil
+    end
 end
 
 local function RefreshParty()
@@ -481,8 +493,42 @@ function UI.styles.DarkPartyFrames(on)
         partyEvents:UnregisterEvent("UNIT_CONNECTION")
         partyEvents:UnregisterEvent("UNIT_NAME_UPDATE")
     end
-    for _, skin in pairs(partySkins) do
-        if not skin.used then RestoreMember(skin) end
-        skin.used = nil
+    RestoreUnused(partySkins)
+end
+
+local raidEvents = CreateFrame("Frame")
+local raidOn, raidQueued, hookedRaid
+local function RefreshRaid()
+    if not raidOn or raidQueued then return end
+    -- Individual groups assign their units during the same roster event.
+    raidQueued = true
+    C_Timer.After(0, function()
+        raidQueued = false
+        UI.Apply("DarkRaidFrames")
+    end)
+end
+
+local function SkinRaidMember(frame)
+    SkinMember(frame, true, true)
+end
+
+raidEvents:SetScript("OnEvent", RefreshRaid)
+function UI.styles.DarkRaidFrames(on)
+    raidOn = on
+    if on then
+        raidEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+        local container = CompactRaidFrameContainer
+        if container and container.ApplyToFrames then
+            if container.LayoutFrames and hookedRaid ~= container then
+                hooksecurefunc(container, "LayoutFrames", RefreshRaid)
+                hookedRaid = container
+            end
+            -- Includes individual frames and members of the eight raid groups.
+            -- Mini frames (pets and tank targets) use a separate list.
+            container:ApplyToFrames("normal", SkinRaidMember)
+        end
+    else
+        raidEvents:UnregisterEvent("GROUP_ROSTER_UPDATE")
     end
+    RestoreUnused(raidSkins)
 end

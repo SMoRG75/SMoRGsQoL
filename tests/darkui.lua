@@ -277,10 +277,10 @@ assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
 assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
--- Party frames retain native status bars and all their heal/role overlays.
+-- Group frames retain native status bars and all their heal/role overlays.
 do
     local oldClass = UnitClass
-    function UnitClass(unit) return "Class", unit == "party1" and "MAGE" or "PRIEST" end
+    function UnitClass(unit) return "Class", (unit == "party1" or unit == "raid1") and "MAGE" or "PRIEST" end
     local function member(unit, compact)
         local f, bar = fixed(), fixed()
         f.unit, f.health = unit, bar
@@ -348,6 +348,67 @@ do
     assert(compact.health.color[1] == .2 and compact.background.alpha == .8)
     compact.health:SetStatusBarColor(.8, .2, .1)
     assert(compact.health.color[1] == .8, "Disabled hooks must leave native colors alone")
+
+    -- Blizzard enumerates arena and party groups along with the normal raid list.
+    toggle("DarkRaidFrames", true)
+    CompactRaidGroupTypeEnum = { Raid = 0, Party = 1, Arena = 2 }
+    compact.groupType = CompactRaidGroupTypeEnum.Party
+    local function raidMember(unit)
+        local f = member(unit, true)
+        f.groupType = CompactRaidGroupTypeEnum.Raid
+        return f
+    end
+    local single, preview = raidMember("raid1"), raidMember("player")
+    local arena, mini, tankTarget = raidMember("raid3"), raidMember("raidpet1"), raidMember("raid1target")
+    arena.groupType = CompactRaidGroupTypeEnum.Arena
+    single.inUse = true
+    single.health.fill:SetAtlas("raid-fill")
+    local groups = {}
+    CompactRaidFrameContainer = fixed()
+    function CompactRaidFrameContainer:LayoutFrames() end
+    function CompactRaidFrameContainer:ApplyToFrames(list, visit)
+        assert(list == "normal", "Do not touch pets or tank target frames")
+        for _, f in ipairs({ single, preview, compact, arena, mini, tankTarget, forbidden }) do visit(f) end
+        for _, group in ipairs(groups) do
+            for _, f in ipairs(group) do visit(f) end
+        end
+    end
+    fire("ADDON_LOADED", "Blizzard_CompactRaidFrames")
+    checkTint(single, .25, .78, .92)
+    checkTint(preview, 1, 1, 1)
+    assert(single.background.alpha == 0 and single.name.flags == "OUTLINE" and next(single.health.fill.masks))
+    assert(single.health.MyHealPredictionBar.alpha == .8)
+    assert(compact.background.alpha == .8 and arena.background.alpha == .8 and mini.background.alpha == .8)
+    assert(tankTarget.background.alpha == .8 and forbidden.background.alpha == .8)
+    single.health:SetStatusBarColor(.1, .2, .3)
+    checkTint(single, .25, .78, .92)
+    toggle("DarkPartyFrames", true)
+    checkTint(compact, .25, .78, .92)
+    single.inUse = false
+    for group = 1, 8 do
+        groups[group] = {}
+        for i = 1, 5 do groups[group][i] = raidMember("raid" .. ((group - 1) * 5 + i)) end
+    end
+    CompactRaidFrameContainer:LayoutFrames()
+    assert(single.background.alpha == .8 and single.health.fill.atlas == "raid-fill" and single.health.color[1] == .1)
+    checkTint(groups[1][1], .25, .78, .92)
+    checkTint(groups[8][5], 1, 1, 1)
+    local frameCount = #frames
+    groups[8][5].unit, groups[1][1].unit = "raid1", nil
+    fire("GROUP_ROSTER_UPDATE")
+    assert(groups[1][1].background.alpha == .8)
+    checkTint(groups[8][5], .25, .78, .92)
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(#frames == frameCount, "Reusing raid frames must not duplicate artwork")
+    combat = true
+    toggle("DarkRaidFrames", false)
+    assert(groups[8][5].background.alpha == 0)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(groups[8][5].background.alpha == .8 and not next(groups[8][5].health.fill.masks))
+    assert(groups[8][5].health.fill.path == "stock" and groups[8][5].name.flags == "")
+    checkTint(compact, .25, .78, .92)
+    toggle("DarkPartyFrames", false)
     UnitClass = oldClass
 end
 PlayerCastingBarFrame = fixed()
@@ -528,4 +589,4 @@ C_Timer.After = after
 slot:ApplyPendingBarToShow(1)
 assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
 assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)
-print("PASS: dark UI, party layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")
+print("PASS: dark UI, party and raid layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")
