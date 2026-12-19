@@ -107,6 +107,20 @@ local playerMain, targetMain = widget(), widget()
 playerMain.StatusTexture, playerMain.HitIndicator = widget(), widget()
 function playerMain.StatusTexture:GetDrawLayer() return "OVERLAY", 2 end
 playerMain.AlternatePowerBarArea = widget()
+AlternatePowerBar = fixed()
+AlternatePowerBar:Hide()
+function AlternatePowerBar:HookScript(event, handler)
+    assert(not self[event], "Do not duplicate alternate power hooks")
+    self[event] = handler
+end
+function AlternatePowerBar:Show()
+    self.shown = true
+    if self.OnShow then self:OnShow() end
+end
+function AlternatePowerBar:Hide()
+    self.shown = false
+    if self.OnHide then self:OnHide() end
+end
 local context, rest = widget(), widget()
 context.AttackIcon, context.PlayerPortraitCornerIcon, context.PlayerRestLoop = widget(), widget(), rest
 context.AttackIcon:Hide()
@@ -287,7 +301,58 @@ hp, CurveConstants = {}, { ScaleTo100 = {} }
 function UnitHealthPercent(_, _, scale) assert(scale == CurveConstants.ScaleTo100); return 42 end
 fire("UNIT_HEALTH", "player")
 assert(panel.health.value == hp and panel.percent.text == "42%")
+-- Mage uses one resource. Shaman and Balance Druid also show mana, even
+-- with an empty primary bar. Only the player gets the extra row.
+do
+    local oldKind, oldMax, oldPower = UnitPowerType, UnitPowerMax, UnitPower
+    local kind, token, mana = 11, "MAELSTROM", 50000
+    assert(AlternatePowerBar.alpha == 0, "Stock mana and its numbers must not hang below the dark frame")
+    assert(not panel.secondary.shown and not targetPanel.secondary and not focusPanel.secondary)
+    assert(panel.power.points.BOTTOMLEFT[2] == 0 and panel.health.points.BOTTOMRIGHT[2] == 6)
+    function UnitPowerType(unit)
+        if unit == "player" then return kind, token end
+        return oldKind(unit)
+    end
+    function UnitPowerMax(unit, power)
+        if unit == "player" then return power == 0 and 50000 or 100 end
+        return oldMax(unit)
+    end
+    function UnitPower(unit, power)
+        if unit == "player" then return power == 0 and mana or 0 end
+        return oldPower(unit)
+    end
+    PowerBarColor = { MANA = { r = 0, g = 0, b = 1 }, MAELSTROM = { r = 0, g = .5, b = 1 } }
+    AlternatePowerBar.powerType, AlternatePowerBar.powerName = 0, "MANA"
+    AlternatePowerBar:Show()
+    fire("UNIT_DISPLAYPOWER", "player")
+    assert(panel.secondary.shown and panel.secondary.max == 50000 and panel.secondary.value == mana)
+    assert(panel.power.shown and panel.power.value == 0 and panel.power.max == 100)
+    assert(panel.secondary.color[2] == 0 and panel.power.color[2] == .5)
+    assert(panel.secondary.points.BOTTOMLEFT[1] == panel.power.points.BOTTOMLEFT[1])
+    assert(panel.secondary.points.BOTTOMRIGHT[1] == panel.power.points.BOTTOMRIGHT[1])
+    assert(panel.secondary.points.BOTTOMLEFT[2] == 0 and panel.power.points.BOTTOMLEFT[2] == 6)
+    assert(panel.health.points.BOTTOMRIGHT[2] == 12)
+    local total = #frames
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(#frames == total and panel.secondary.shown and AlternatePowerBar.alpha == 0)
+    combat = true
+    mana = secret
+    ns.CanUseValue = function(value) return value ~= secret end
+    fire("UNIT_POWER_UPDATE", "player", "MANA")
+    assert(panel.secondary.value == secret)
+    ns.CanUseValue = function() return true end
+    AlternatePowerBar:Hide()
+    assert(not panel.secondary.shown and panel.power.points.BOTTOMLEFT[2] == 0)
+    assert(panel.health.points.BOTTOMRIGHT[2] == 6)
+    kind, token, mana = 8, "LUNAR_POWER", 0
+    AlternatePowerBar:Show()
+    assert(panel.secondary.shown and panel.secondary.value == 0 and panel.health.points.BOTTOMRIGHT[2] == 12)
+    combat = false
+    UnitPowerType, UnitPowerMax, UnitPower, PowerBarColor = oldKind, oldMax, oldPower, nil
+end
 toggle("DarkUnitFrames", false)
+assert(AlternatePowerBar.alpha == .8 and AlternatePowerBar.shown)
+AlternatePowerBar:Hide()
 assert(not ns.DarkPlayerFrame and not panel.shown and PlayerFrame.PlayerFrameContainer.alpha == .8)
 assert(not playerMain.disabled and not targetMain.disabled and targetMain.alpha == .8)
 assert(context.AttackIcon.alpha == .8 and playerMain.HitIndicator.alpha == .8 and not totPanel.shown)

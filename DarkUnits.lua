@@ -59,6 +59,15 @@ local function Build(frame, unit, small)
         panel.power:SetPoint("BOTTOMLEFT", left, 0)
         panel.power:SetPoint("BOTTOMRIGHT", -right, 0)
         panel.power:SetHeight(powerHeight)
+        if unit == "player" then
+            -- Build both rows before combat so a form change only moves our own artwork.
+            panel.secondary = Bar(panel, mask, "Interface\\Buttons\\WHITE8X8")
+            panel.secondary:SetPoint("BOTTOMLEFT", left, 0)
+            panel.secondary:SetPoint("BOTTOMRIGHT", -right, 0)
+            panel.secondary:SetHeight(powerHeight)
+            panel.secondary:Hide()
+            panel.powerHeight, panel.powerLeft = powerHeight, left
+        end
     end
     panel.health = Bar(panel, mask, UI.media .. "Silver")
     panel.health:SetPoint("TOPLEFT", left, 0)
@@ -161,23 +170,65 @@ local function UpdateHealth(panel, unit)
     end
 end
 
-local function UpdatePower(panel, unit)
-    if not panel.power then return end
-    local max = UnitPowerMax(unit)
-    if SQOL.CanUseValue(max) and (not max or max <= 0) then
-        panel.power:Hide()
-        return
-    end
-    local kind, token = UnitPowerType(unit)
+local function SetPowerColor(bar, kind, token)
     local color
     if PowerBarColor and SQOL.CanUseValue(token) and SQOL.CanUseValue(kind) then
         color = PowerBarColor[token] or PowerBarColor[kind]
     end
     if color and color.r then
-        panel.power:SetStatusBarColor(color.r, color.g, color.b)
+        bar:SetStatusBarColor(color.r, color.g, color.b)
     else
-        panel.power:SetStatusBarColor(.06, .34, .64)
+        bar:SetStatusBarColor(.06, .34, .64)
     end
+end
+
+local function UpdateSecondary(panel)
+    local source = panel.secondarySource
+    local kind = source and source.powerType
+    local area = panel.secondaryArea
+    local show = SQOL.CanUseValue(kind) and kind ~= nil and source:IsShown() and (not area or area:IsShown())
+    if show ~= panel.secondary:IsShown() then
+        local offset = show and panel.powerHeight or 0
+        panel.power:SetPoint("BOTTOMLEFT", panel.powerLeft, offset)
+        panel.power:SetPoint("BOTTOMRIGHT", 0, offset)
+        panel.health:SetPoint("BOTTOMRIGHT", 0, offset + panel.powerHeight)
+    end
+    if not show then
+        panel.secondary:Hide()
+        return
+    end
+    SetPowerColor(panel.secondary, kind, source.powerName)
+    panel.secondary:SetMinMaxValues(0, UnitPowerMax("player", kind))
+    panel.secondary:SetValue(UnitPower("player", kind))
+    panel.secondary:Show()
+end
+
+local function AttachSecondary(panel, frame)
+    -- Replace only the paired resource bar. Other class mechanics share its parent.
+    local source = AlternatePowerBar
+    if not source or (source.IsForbidden and source:IsForbidden()) then return end
+    UI.Fade(unitArt, source)
+    if panel.secondarySource == source then return end
+    local content = frame.PlayerFrameContent
+    local main = content and content.PlayerFrameContentMain
+    panel.secondaryArea = main and main.AlternatePowerBarArea or PlayerFrameAlternatePowerBarArea
+    panel.secondarySource = source
+    local function Refresh()
+        if enabled then UpdateSecondary(panel) end
+    end
+    source:HookScript("OnShow", Refresh)
+    source:HookScript("OnHide", Refresh)
+end
+
+local function UpdatePower(panel, unit)
+    if not panel.power then return end
+    if panel.secondary then UpdateSecondary(panel) end
+    local max = UnitPowerMax(unit)
+    if SQOL.CanUseValue(max) and (not max or max <= 0) then
+        panel.power:Hide()
+        return
+    end
+    SetPowerColor(panel.power, UnitPowerType(unit))
     panel.power:SetMinMaxValues(0, max)
     panel.power:SetValue(UnitPower(unit))
     panel.power:Show()
@@ -266,6 +317,7 @@ end
 local function Attach(frame, unit, small)
     if not frame then return end
     skins[unit] = skins[unit] or Build(frame, unit, small)
+    if unit == "player" then AttachSecondary(skins[unit], frame) end
     HideStock(frame, unit, small, unitArt, unitLayers)
     UpdateUnit(unit)
 end
