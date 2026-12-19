@@ -199,7 +199,7 @@ SQOL.OptionSections = {
               tooltip = L["Make the minimap square with a thin black border instead of Blizzard's round frame. Minimap buttons from addons that use LibDBIcon follow the square edge."],
               isAvailable = function() return SQOL.IsSquareMinimapSupported() end },
             { key = "DarkUnitFrames", label = L["Dark unit frames"],
-              tooltip = L["Show square portraits and thin power bars. Your health bar and the target's use muted class colors or the NPC's nameplate color."],
+              tooltip = L["Show square portraits and thin power bars. Health bars use muted class colors for players and nameplate colors for NPCs."],
               isAvailable = function() return not SQOL.IsClassic end },
             { key = "DarkActionBars", label = L["Dark action bars"],
               tooltip = L["Round the buttons and darken empty slots. Keep the layout from Edit Mode."],

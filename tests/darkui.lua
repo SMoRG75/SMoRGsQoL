@@ -71,7 +71,11 @@ local function fire(event, ...)
         end
     end
 end
-function UnitExists(unit) return unit ~= "target" or target ~= nil end
+local hasFocus = true
+function UnitExists(unit)
+    if unit == "focus" or unit == "focustarget" then return hasFocus end
+    return unit ~= "target" or target ~= nil
+end
 function UnitName(unit) if unit == "target" then return target end return "Soren" end
 function UnitLevel() return 2 end
 function SetPortraitTexture(t, unit) t.unit = unit end
@@ -128,10 +132,11 @@ assert(next(ActionButton1.icon.masks) and ActionButton1.TextOverlayContainer.Hot
 local count = #frames
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 assert(count == #frames, "Refresh must reuse existing art")
-local targetPanel, totPanel, focusTarget
+local targetPanel, totPanel, focusPanel, focusTarget
 for _, f in ipairs(frames) do
     if f.parent == TargetFrame then targetPanel = f end
     if f.parent == TargetFrame.totFrame then totPanel = f end
+    if f.parent == FocusFrame then focusPanel = f end
     if f.parent == FocusFrame.totFrame then focusTarget = f end
 end
 -- Combat feedback and reaction changes rewrite the stock textures after login.
@@ -161,11 +166,17 @@ assert(targetPanel.shown and targetPanel.name.text == "2 | New")
 assert(targetPanel.power.shown and targetPanel.power.value == 10)
 assert(targetPanel.power.points.BOTTOMLEFT and targetPanel.power.points.BOTTOMRIGHT)
 local playerTarget, targetClass, playerToT = true, "PRIEST", true
+local playerFocus, playerFocusTarget = true, true
 function UnitIsPlayer(unit)
+    if unit == "focus" then return playerFocus end
+    if unit == "focustarget" then return playerFocusTarget end
     if unit == "targettarget" then return playerToT end
     return unit == "player" or playerTarget
 end
-function UnitClass(unit) return "Class", unit == "target" and targetClass or "PRIEST" end
+function UnitClass(unit)
+    if unit == "focustarget" then return "Mage", "MAGE" end
+    return "Class", unit == "target" and targetClass or "PRIEST"
+end
 RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, MAGE = { r = .25, g = .78, b = .92 } }
 local function checkTint(frame, r, g, b)
     local color = frame.health.color
@@ -179,7 +190,11 @@ end
 local colorBar = { GetStatusBarColor = function() return .85, .1, .2 end }
 local plate = { UnitFrame = { HealthBarsContainer = { healthBar = colorBar } } }
 local totPlate = { UnitFrame = { healthBar = { GetStatusBarColor = function() return .1, .6, .3 end } } }
+local focusPlate = { UnitFrame = { healthBar = { GetStatusBarColor = function() return .4, .8, .2 end } } }
+local focusTargetPlate = { UnitFrame = { healthBar = { GetStatusBarColor = function() return .9, .2, .1 end } } }
 C_NamePlate = { GetNamePlateForUnit = function(unit)
+    if unit == "focus" then return focusPlate end
+    if unit == "focustarget" then return focusTargetPlate end
     if unit == "targettarget" then return totPlate end
     return plate
 end }
@@ -192,7 +207,35 @@ fire("PLAYER_TARGET_CHANGED")
 checkTint(targetPanel, .25, .78, .92)
 checkTint(panel, 1, 1, 1)
 checkTint(totPanel, 1, 1, 1)
-assert(focusTarget.health.fill.path:find("DarkSilver", 1, true))
+checkTint(focusPanel, 1, 1, 1)
+checkTint(focusTarget, .25, .78, .92)
+-- Focus can change targets without changing the player's target.
+playerFocus = false
+fire("PLAYER_FOCUS_CHANGED")
+checkTint(focusPanel, .4, .8, .2)
+checkTint(focusTarget, .25, .78, .92)
+playerFocusTarget = false
+fire("UNIT_TARGET", "focus")
+checkTint(focusTarget, .9, .2, .1)
+checkTint(targetPanel, .25, .78, .92)
+checkTint(totPanel, 1, 1, 1)
+focusTargetPlate = nil
+fire("NAME_PLATE_UNIT_REMOVED", "nameplate3")
+checkTint(focusTarget, 1, 1, 0)
+focusPlate = nil
+fire("UNIT_FACTION", "focus")
+checkTint(focusPanel, 1, 1, 0)
+playerFocusTarget = true
+fire("UNIT_FLAGS", "focustarget")
+checkTint(focusTarget, .25, .78, .92)
+hasFocus = false
+fire("PLAYER_FOCUS_CHANGED")
+assert(not focusPanel.shown and not focusTarget.shown)
+hasFocus, playerFocus = true, true
+fire("PLAYER_FOCUS_CHANGED")
+assert(focusPanel.shown and focusTarget.shown)
+checkTint(focusPanel, 1, 1, 1)
+checkTint(focusTarget, .25, .78, .92)
 -- Only the target's target changes. Its plate and selection color are independent.
 playerToT = false
 fire("UNIT_TARGET", "target")

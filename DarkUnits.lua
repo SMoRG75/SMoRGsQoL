@@ -230,9 +230,7 @@ local function UpdateUnit(unit)
     end
     UpdateHealth(panel, unit)
     UpdatePower(panel, unit)
-    if unit == "player" or unit == "target" or unit == "targettarget" then
-        UpdateHealthColor(panel, unit)
-    end
+    UpdateHealthColor(panel, unit)
     panel:Show()
 end
 
@@ -246,15 +244,18 @@ end
 local healthEvents = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true }
 local powerEvents = { UNIT_POWER_UPDATE = true, UNIT_MAXPOWER = true, UNIT_DISPLAYPOWER = true }
 local colorEvents = { UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_SITUATION_UPDATE = true }
+local colorUnits = { "target", "targettarget", "focus", "focustarget" }
+local unpack = unpack or table.unpack
 local colorQueued = false
-local function ScheduleTargetColors()
+local function ScheduleHealthColors()
     if colorQueued then return end
     colorQueued = true
     C_Timer.After(0, function()
         colorQueued = false
         if not enabled then return end
-        if skins.target and UnitExists("target") then UpdateHealthColor(skins.target, "target") end
-        if skins.targettarget and UnitExists("targettarget") then UpdateHealthColor(skins.targettarget, "targettarget") end
+        for _, unit in ipairs(colorUnits) do
+            if skins[unit] and UnitExists(unit) then UpdateHealthColor(skins[unit], unit) end
+        end
     end)
 end
 local function Register(event)
@@ -272,7 +273,7 @@ events:SetScript("OnEvent", function(_, event, unit)
     elseif event == "UNIT_TARGET" then
         UpdateUnit(unit .. "target")
     elseif colorEvents[event] or event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
-        ScheduleTargetColors()
+        ScheduleHealthColors()
     elseif skins[unit] and UnitExists(unit) then
         if healthEvents[event] then
             UpdateHealth(skins[unit], unit)
@@ -309,7 +310,7 @@ function UI.styles.DarkUnitFrames(on)
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
-            for event in pairs(colorEvents) do events:RegisterUnitEvent(event, "target", "targettarget") end
+            for event in pairs(colorEvents) do events:RegisterUnitEvent(event, unpack(colorUnits)) end
             events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
             events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
             for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE" }) do
