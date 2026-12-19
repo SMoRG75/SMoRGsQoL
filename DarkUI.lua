@@ -1,9 +1,43 @@
 -- Shared artwork and lifecycle for the optional Blizzard UI skins.
 local _, SQOL = ...
+local media = "Interface\\AddOns\\" .. SQOL.ADDON_NAME .. "\\Media\\Dark"
+
+-- Stretch only the straight edges. The corners stay round at any aspect ratio.
+function SQOL.DarkPanel(parent, anchor, rim, opacity, slim)
+    local layer = rim and "OVERLAY" or "BACKGROUND"
+    local frame = CreateFrame("Frame", nil, parent)
+    frame:EnableMouse(false)
+    local pad = slim and 4 or 3
+    frame:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
+    frame:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
+    local level = parent:GetFrameLevel()
+    if SQOL.CanUseValue(level) and type(level) == "number" then
+        frame:SetFrameLevel(rim and level + 3 or math.max(0, level - 1))
+    end
+    frame:SetAlpha(opacity or 1)
+    local uv = { 0, .25, .75, 1 }
+    local corner = slim and 7 or 10
+    local edges = { 0, corner, -corner, 0 }
+    for y = 1, 3 do
+        for x = 1, 3 do
+            if not rim or x ~= 2 or y ~= 2 then
+                local t = frame:CreateTexture(nil, layer)
+                t:SetTexture(media .. (rim and "Rim" or "Panel"))
+                local a = (y <= 2 and "TOP" or "BOTTOM") .. (x <= 2 and "LEFT" or "RIGHT")
+                local b = (y == 1 and "TOP" or "BOTTOM") .. (x == 1 and "LEFT" or "RIGHT")
+                t:SetPoint("TOPLEFT", frame, a, edges[x], -edges[y])
+                t:SetPoint("BOTTOMRIGHT", frame, b, edges[x+1], -edges[y+1])
+                t:SetTexCoord(uv[x], uv[x+1], uv[y], uv[y+1])
+            end
+        end
+    end
+    return frame
+end
+
 if SQOL.IsClassic then return end
 local unpack = unpack or table.unpack
 
-local UI = { styles = {}, media = "Interface\\AddOns\\" .. SQOL.ADDON_NAME .. "\\Media\\Dark" }
+local UI = { styles = {}, media = media, Panel = SQOL.DarkPanel }
 SQOL.DarkUI = UI
 local events = CreateFrame("Frame")
 local active = {}
@@ -39,38 +73,6 @@ function UI.Restore(state)
         end
         state[region] = nil
     end
-end
-
--- Stretch only the straight edges. The corners stay round at any aspect ratio.
-function UI.Panel(parent, anchor, rim, opacity, slim)
-    local layer = rim and "OVERLAY" or "BACKGROUND"
-    local frame = CreateFrame("Frame", nil, parent)
-    frame:EnableMouse(false)
-    local pad = slim and 4 or 3
-    frame:SetPoint("TOPLEFT", anchor, "TOPLEFT", -pad, pad)
-    frame:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", pad, -pad)
-    local level = parent:GetFrameLevel()
-    if SQOL.CanUseValue(level) and type(level) == "number" then
-        frame:SetFrameLevel(rim and level + 3 or math.max(0, level - 1))
-    end
-    frame:SetAlpha(opacity or 1)
-    local uv = { 0, .25, .75, 1 }
-    local corner = slim and 7 or 10
-    local edges = { 0, corner, -corner, 0 }
-    for y = 1, 3 do
-        for x = 1, 3 do
-            if not rim or x ~= 2 or y ~= 2 then
-                local t = frame:CreateTexture(nil, layer)
-                t:SetTexture(UI.media .. (rim and "Rim" or "Panel"))
-                local a = (y <= 2 and "TOP" or "BOTTOM") .. (x <= 2 and "LEFT" or "RIGHT")
-                local b = (y == 1 and "TOP" or "BOTTOM") .. (x == 1 and "LEFT" or "RIGHT")
-                t:SetPoint("TOPLEFT", frame, a, edges[x], -edges[y])
-                t:SetPoint("BOTTOMRIGHT", frame, b, edges[x+1], -edges[y+1])
-                t:SetTexCoord(uv[x], uv[x+1], uv[y], uv[y+1])
-            end
-        end
-    end
-    return frame
 end
 
 function UI.Mask(parent, anchor, wide)

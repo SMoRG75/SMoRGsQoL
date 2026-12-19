@@ -41,8 +41,8 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 👥 **Party member levels** on the party frames.
 - 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
 
-**Interface**
-- **Dark UI** — fifteen independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
+**Dark UI**
+- Find all fifteen independent options under **Dark UI** in `/sqol config` on Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends.
   - `/sqol darkminimap` — a dark, rounded background behind the zone name and clock on both round and square minimaps. Blizzard controls zone colors, tooltips, the calendar, tracking and Edit Mode placement.
   - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
   - `/sqol darkunits` — square player and target portraits, level, name, health percentage and a thin resource bar. Blizzard's dragon frames the target portrait for elite, rare and rare elite enemies. Player, target, target-of-target, focus and focus-target health bars use class colors for players and nameplate colors for NPCs. NPCs without a readable nameplate use their selection color. These colors are dimmed to 70% of their original RGB values. Unavailable colors fall back to silver. Target-of-target and focus-target frames show a compact portrait, name and health bar.
@@ -62,6 +62,8 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
   - `/sqol darkquests` — a translucent objective tracker with warm headings and colored quest titles. Blizzard controls the quest list, grouping and buttons.
   - `/sqol darkmeter` — dark panels and silver rows on Blizzard's built-in damage meter. Enable the meter in the game settings to see it.
   - The skins use Blizzard's frames. Disable any other addon module replacing the same frames before testing. Restart the game after installing the new files.
+
+**Interface**
 - 🎯 **Target in unit tooltips** — who the unit is targeting, with a red `You` when it is you.
 - 🎨 **Colorful unit tooltips**.
 - 🔗 **Wowhead links** and the **Show web link** key binding.
@@ -76,6 +78,10 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 The quest sounds and most features work everywhere. A few need Retail-only parts of the UI and are simply left out of the options in the Classic clients: Smart Quest Radar, nameplate objective counts, auto-track, the range icon, the square minimap, combat banter, equip upgrade offers, moving the floating text, buff thanks, the Characters Summary and the colored counts in the quest tracker. Classic Era and Anniversary also have no achievements or group finder, so those two features are only in Mists of Pandaria Classic.
 
 ## Settings
+
+Choose a category on the left. The window remembers its position and the last category you selected, even after a reload or a change of language. Only categories and options supported by your client appear. If a page needs more room, use the mouse wheel or drag the scrollbar. The shortcuts at the bottom stay visible.
+
+On Retail and WoW Forever, the shortcuts open **Characters Summary**, **Move floating text** and **Adventure Recap**. Classic clients offer **Adventure Recap**. After installing the redesigned window, restart the game once to load the new icons.
 
 Open the options window from:
 - 🧩 a **LibDataBroker display** such as Bazooka or Titan Panel,

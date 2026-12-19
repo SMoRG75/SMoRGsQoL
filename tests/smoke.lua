@@ -33,6 +33,16 @@ local function widget()
     function w:SetChecked(value) self.checked = value end
     function w:GetChecked() return self.checked end
     function w:GetStringWidth() return 100 end
+    function w:GetStringHeight() return 14 end
+    function w:GetFrameLevel() return 3 end
+    function w:SetScrollChild(child) self.child = child end
+    function w:SetVerticalScroll(offset) self.offset = offset end
+    function w:SetMinMaxValues(low, high) self.min, self.max = low, high end
+    function w:SetValue(value)
+        self.value = value
+        self.scripts.OnValueChanged(self, value)
+    end
+    function w:GetValue() return self.value end
     function w:GetPoint() return 'CENTER', nil, 'CENTER', 0, 0 end
     for _, method in ipairs({ 'SetSize', 'SetPoint', 'ClearAllPoints', 'SetWidth', 'SetDrawLayer',
         'SetFrameStrata', 'SetJustifyH', 'SetWordWrap', 'SetMaxLines', 'SetTextColor',
@@ -42,7 +52,8 @@ local function widget()
         'SetMovable', 'RegisterForDrag', 'StartMoving', 'StopMovingOrSizing', 'SetHitRectInsets',
         'SetFontObject', 'SetColorTexture', 'SetHeight', 'SetOwner', 'SetTexCoord', 'SetShadowOffset',
         'SetBackdrop', 'SetBackdropColor', 'SetBackdropBorderColor', 'SetAutoFocus',
-        'SetBlinkSpeed', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetFrameLevel' }) do
+        'SetBlinkSpeed', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetFrameLevel', 'SetNonSpaceWrap',
+        'EnableMouseWheel', 'SetOrientation', 'SetThumbTexture', 'SetScale' }) do
         w[method] = function() end
     end
     function w:IsMouseOver() return self.mouseOver == true end
@@ -57,6 +68,8 @@ function CreateFrame(_, name, parent)
     return frame
 end
 UIParent = widget()
+function UIParent:GetWidth() return 1280 end
+function UIParent:GetHeight() return 768 end
 PlayerFrame = widget()
 PlayerFrame:Show()
 -- Retail minimap: records the mask and the ring's alpha.
@@ -274,13 +287,26 @@ assert(GameTooltip.lines[1].text == "SMoRG's QoL" and GameTooltip.lines[2].text:
 -- and changes made elsewhere show up while it is open.
 launcher.OnClick(nil, 'LeftButton')
 local popup = SQOL_OptionsPopup
-function UIParent:GetHeight() return 768 end
-function popup:GetHeight() return 860 end
-function popup:SetScale(scale) self.scale = scale end
+assert(popup.current.section.id == 'quests')
+do
+    local originalHeight, originalWidth = UIParent.GetHeight, UIParent.GetWidth
+    function popup:SetSize(width, height) self.width, self.height = width, height end
+    function popup:SetScale(scale) self.scale = scale end
+    for _, factor in ipairs({ .75, 1, 1.4, 2 }) do
+        function UIParent:GetHeight() return 768 / factor end
+        function UIParent:GetWidth() return 1280 / factor end
+        fire('UI_SCALE_CHANGED')
+        assert(popup.height * popup.scale <= UIParent:GetHeight() and popup.width * popup.scale <= UIParent:GetWidth())
+    end
+    assert(popup.scale < 1 and popup.bar:IsShown())
+    popup.scroll.scripts.OnMouseWheel(popup.scroll, -100)
+    assert(popup.scroll.offset == popup.range and popup.range > 0)
+    UIParent.GetHeight, UIParent.GetWidth = originalHeight, originalWidth
+    fire('DISPLAY_SIZE_CHANGED')
+    assert(popup.scale == 1 and popup.scroll.offset == 0)
+end
 popup:Hide()
 sqol.OptionsPopup_Open()
-assert(popup.scale < 1 and popup.scale * popup:GetHeight() <= UIParent:GetHeight())
-UIParent.GetHeight = nil
 assert(popup and popup:IsShown() and UISpecialFrames[1] == 'SQOL_OptionsPopup')
 local popupControls, expectedControls = {}, 0
 sqol.ForEachOption(function() expectedControls = expectedControls + 1 end)
@@ -290,6 +316,24 @@ end
 local controlCount = 0
 for _ in pairs(popupControls) do controlCount = controlCount + 1 end
 assert(controlCount == expectedControls, 'Every available option needs a control')
+do
+    local first = popup.current
+    local dark = popupControls.DarkUnitFrames.createdParent
+    assert(dark.section.id == 'dark' and #dark.options == 15 and not dark:IsShown())
+    for _, option in ipairs(dark.options) do
+        assert(option.key:match('^Dark') and popupControls[option.key].createdParent == dark)
+    end
+    dark.button.scripts.OnClick()
+    assert(dark:IsShown() and not first:IsShown() and sqol.DB.PopupCategory == 'dark')
+    popup:Hide()
+    sqol.OptionsPopup_Open()
+    assert(popup.current == dark and dark.button.stripe:IsShown())
+    popup:Hide()
+    sqol.DB.PopupCategory = 'unknown'
+    sqol.OptionsPopup_Open()
+    assert(popup.current == first and not dark:IsShown())
+    first.button.scripts.OnClick()
+end
 local partyBox = popupControls.ShowPartyLevel
 partyBox:SetChecked(true)
 partyBox.scripts.OnClick(partyBox)

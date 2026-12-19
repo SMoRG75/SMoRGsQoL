@@ -57,9 +57,15 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] Lua-testene simulerer begge klienters layout, zoneskift, lange navne, sen indlæsning af uret, knapper, værktøjstip, Edit Mode ved 75, 100, 140 og 200 %, genindlæsning og gendannelse efter kamp.
   - [x] Brugeren har bekræftet i spillet, at den mørke overskrift på minimappet virker. Klient og de enkelte testscenarier er ikke angivet særskilt.
 
-- [ ] **10. Ny oversigt over indstillinger i `/sqol config`**
-  - Gør [det nuværende vindue](output/dark-ui/11-settings.png) lettere at skimme med tydelige kategorier, ensartet afstand og en samlet Dark UI-sektion. Bevar hurtig adgang til Characters Summary, Move floating text og Adventure Recap.
-  - Byg videre på `OptionsPopup.lua` med `SQOL.OptionSections` fra `Options.lua` og `SQOL.SetOption` fra `SMoRGsQoL.lua`. Bevar gemte valg, hjælpetekster og tastaturvalg. Kontrollér lange oversættelser og forskellige UI-skalaer.
+- [x] **10. Ny oversigt over indstillinger i `/sqol config`**
+  - [x] Brugeren har godkendt designet. [Det tidligere vindue](output/dark-ui/11-settings.png) er erstattet af en fast kategorimenu, en side med plads til linjeskift og rulning samt faste genveje nederst. De 15 Dark UI-valg er samlet på én side i Retail og WoW Forever.
+  - [x] `OptionsPopup.lua` bruger fortsat `SQOL.OptionSections`, `SQOL.ForEachOption` og `SQOL.SetOption`. `SQOL_DB.PopupCategory` gemmer den valgte kategori uafhængigt af sprog. Classic skjuler utilgængelige valg og viser kun Adventure Recap i bunden.
+  - [x] `tests/options.lua` simulerer 11 sprogvarianter, fem klientprofiler og 75, 100, 140 og 200 % UI-skala med anslåede tekstmål. `tests/smoke.lua` dækker bl.a. genåbning, kategoriskift, rulning, slash-kommandoer og den alternative valgknap.
+  - [x] De 13 ændrede addon-filer er kopieret til Retail og WoW Forever. Alle 26 kopier matchede projektets filer ved SHA-256-kontrol.
+  - [x] Retail — brugeren har bekræftet i spillet, at rettelsen af værktøjstippet på AutoTrack virker. `GameTooltip:SetText` får nu tallet 1 som alpha før flaget for linjeskift. `tests/options.lua` genskabte fejlen før rettelsen og kontrollerer værktøjstip på afkrydsningsfelter og rullemenuer.
+  - [ ] WoW Forever — genstart spillet for at indlæse `Media/OptionsIcons.tga`. Kontrollér det nye vindue og værktøjstippene i spillet.
+  - [ ] Retail og WoW Forever — kontrollér særskilt grafik, alle 15 Dark UI-valg, lange tekster, lydprofil og tastaturvalg. Prøv de tre genveje, flytning, Escape, ændret UI-skala og seneste kategori efter `/reload`.
+  - [ ] Classic Era, Anniversary og Mists of Pandaria Classic — kontrollér i spillet, at vinduet kun viser klientens muligheder, at Adventure Recap virker, og at tekster og valg kan læses ved ændret UI-skala.
 
 Ved kodeændringer skal det være muligt at slå det mørke udseende fra igen. Brug `SQOL.CanUseValue()` og `SQOL.CanUseTable()` fra `Core.lua` ved beskyttede værdier. Skeln mellem Lua-test og afprøvning i Retail eller WoW Forever, også efter `/reload`.
 
