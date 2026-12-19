@@ -131,6 +131,7 @@ SQOL.defaults = {
     DarkUnitFrames = false,
     DarkPetFrame = false,
     DarkBossFrames = false,
+    DarkArenaFrames = false,
     DarkPartyFrames = false,
     DarkRaidFrames = false,
     DarkActionBars = false,

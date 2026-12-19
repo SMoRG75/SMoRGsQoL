@@ -599,6 +599,110 @@ do
     assert(groups[8][5].background.alpha == .8 and not next(groups[8][5].health.fill.masks))
     assert(groups[8][5].health.fill.path == "stock" and groups[8][5].name.flags == "")
     checkTint(compact, .25, .78, .92)
+
+    -- Arena frames are created on demand, with separate pre-match and stealth art.
+    local opponent, enemyPet = member("player", true), member("arenapet1", true)
+    opponent.groupType = CompactRaidGroupTypeEnum.Arena
+    opponent.CcRemoverFrame, opponent.DebuffFrame, opponent.CastingBarFrame = fixed(), fixed(), fixed()
+    opponent.SpellDiminishStatusTray = fixed()
+    local bar = opponent.CastingBarFrame
+    bar.Border, bar.Background, bar.TextBorder = widget(), widget(), widget()
+    bar.Text, bar.CastTimeText, bar.BorderShield = widget(), widget(), widget()
+    bar:SetStatusBarTexture("arena-cast")
+    bar:Hide()
+    forbidden.CastingBarFrame = { Border = widget() }
+    enemyPet.CastingBarFrame = { Border = widget() }
+    local prep, stealth = fixed(), fixed()
+    prep.BarTexture, prep.SpecNameText, prep.ClassNameText, prep.RoleIconTexture = widget(), widget(), widget(), widget()
+    stealth.BarTexture, stealth.BackgroundTexture, stealth.NameText, stealth.StealthIcon = widget(), widget(), widget(), widget()
+    local class = "MAGE"
+    local partyClass = UnitClass
+    function UnitClass(unit)
+        if unit == "arena1" then return "Class", class end
+        return partyClass(unit)
+    end
+    -- Cast bars alone must handle the initial creation of the arena layout.
+    toggle("DarkCastBars", true)
+    function CompactArenaFrame_Generate()
+        CompactArenaFrame = fixed()
+        CompactArenaFrame.memberUnitFrames = { opponent, forbidden }
+        CompactArenaFrame.petUnitFrames = { enemyPet }
+        CompactArenaFrame.PreMatchFramesContainer = { preMatchUnitFrames = { prep } }
+        CompactArenaFrame.stealthedUnitFrames = { stealth }
+        function CompactArenaFrame:RefreshMembers() end
+    end
+    fire("ADDON_LOADED", "Blizzard_UnitFrame")
+    CompactArenaFrame_Generate()
+    assert(bar.Border.alpha == 0 and bar.Background.alpha == 0 and bar.TextBorder.alpha == 0)
+    assert(bar.Text.flags == "OUTLINE" and bar.CastTimeText.flags == "OUTLINE")
+    assert(not bar.shown and bar.fill.path == "arena-cast" and bar.BorderShield.alpha == .8)
+    assert(forbidden.CastingBarFrame.Border.alpha == .8 and enemyPet.CastingBarFrame.Border.alpha == .8)
+    assert(opponent.background.alpha == .8 and not next(prep.BarTexture.masks))
+    local second = member("arena2", true)
+    second.CastingBarFrame = fixed()
+    second.CastingBarFrame.Border = widget()
+    CompactArenaFrame.memberUnitFrames[3] = second
+    CompactArenaFrame:RefreshMembers()
+    assert(second.CastingBarFrame.Border.alpha == 0)
+    toggle("DarkArenaFrames", true)
+    toggle("DarkCastBars", false)
+    assert(bar.Border.alpha == .8 and bar.Text.flags == "" and second.CastingBarFrame.Border.alpha == .8)
+    toggle("DarkCastBars", true)
+    checkTint(opponent, 1, 1, 1)
+    assert(opponent.background.alpha == 0 and opponent.name.flags == "OUTLINE" and next(opponent.health.fill.masks))
+    assert(next(prep.BarTexture.masks) and next(stealth.BarTexture.masks) and next(stealth.BackgroundTexture.masks))
+    assert(prep.SpecNameText.flags == "OUTLINE" and stealth.NameText.flags == "OUTLINE")
+    assert(stealth.StealthIcon.alpha == .8 and prep.RoleIconTexture.alpha == .8)
+    assert(opponent.CcRemoverFrame.alpha == .8 and opponent.DebuffFrame.alpha == .8)
+    assert(opponent.CastingBarFrame.alpha == .8 and opponent.SpellDiminishStatusTray.alpha == .8)
+    assert(enemyPet.background.alpha == .8 and forbidden.background.alpha == .8)
+    local arenaCount = #frames
+    opponent.unit, opponent.unitToken = nil, "arena1"
+    CompactArenaFrame:RefreshMembers()
+    checkTint(opponent, .25, .78, .92)
+    fire("EDIT_MODE_LAYOUTS_UPDATED")
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(#frames == arenaCount)
+    combat = true
+    class = "PRIEST"
+    fire("ARENA_OPPONENT_UPDATE", "arena1", "seen")
+    checkTint(opponent, 1, 1, 1)
+    ns.CanUseValue = function(value) return value ~= secret end
+    class = secret
+    opponent.health:SetStatusBarColor(.3, .4, .5)
+    assert(opponent.health.color[1] == .3 and opponent.health.fill.path:find("DarkSilver", 1, true))
+    ns.CanUseValue = function() return true end
+    class = "MAGE"
+    opponent.health:SetStatusBarColor(.6, .2, .4)
+    checkTint(opponent, .25, .78, .92)
+    toggle("DarkArenaFrames", false)
+    assert(opponent.background.alpha == 0)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(opponent.background.alpha == .8 and opponent.health.color[1] == .6 and opponent.health.fill.path == "stock")
+    assert(not next(opponent.health.fill.masks) and not next(prep.BarTexture.masks))
+    assert(not next(stealth.BarTexture.masks) and not next(stealth.BackgroundTexture.masks))
+    assert(prep.ClassNameText.flags == "" and stealth.NameText.flags == "")
+    CompactArenaFrame:RefreshMembers()
+    assert(bar.Border.alpha == 0 and second.CastingBarFrame.Border.alpha == 0)
+    combat = true
+    toggle("DarkCastBars", false)
+    assert(bar.Border.alpha == 0)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    CompactArenaFrame:RefreshMembers()
+    assert(bar.Border.alpha == .8 and bar.Background.alpha == .8 and bar.TextBorder.alpha == .8)
+    assert(bar.Text.flags == "" and bar.CastTimeText.flags == "" and bar.BorderShield.alpha == .8)
+    local layers = 0
+    for _, f in ipairs(frames) do
+        if f.parent == bar then
+            assert(not f.shown)
+            layers = layers + 1
+        end
+    end
+    assert(layers == 2, "Arena casts reuse one background and one rim")
+    assert(opponent.background.alpha == .8 and groups[8][5].background.alpha == .8)
+    checkTint(compact, .25, .78, .92)
     toggle("DarkPartyFrames", false)
     UnitClass = oldClass
 end
@@ -780,4 +884,4 @@ C_Timer.After = after
 slot:ApplyPendingBarToShow(1)
 assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
 assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)
-print("PASS: dark UI, pet and vehicle changes, party and raid layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")
+print("PASS: dark UI, pet and vehicle changes, party, raid and arena layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")

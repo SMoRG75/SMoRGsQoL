@@ -16,6 +16,9 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [x] Brugeren har bekræftet i spillet, at raid frames viser de rigtige klassefarver.
 - [x] Brugeren har bekræftet i spillet, at kæledyrets ramme ser ud som ønsket.
 - [x] Brugeren har bekræftet i spillet, at bossrammer og boss-castbars ser ud som ønsket.
+- [x] Brugeren har bekræftet i spillet, at arenarammer og arena-castbars ser ud som ønsket.
+- [ ] Forever og Retail — prøv `/sqol darkarena` i en arenakamp. Kontrollér klassefarver, forberedelse, stealth, fokus ved højreklik, PvP-indikatorer, genindlæsning og uafhængig deaktivering.
+- [ ] Forever og Retail — prøv `/sqol darkcast` på arenamodstandere med og uden mørke arenarammer. Kontrollér placering, tekst og skjold ved casts, der ikke kan afbrydes.
 - [ ] Forever og Retail — prøv `/sqol darkboss` i en kamp med flere bosser. Kontrollér navne, portrætter, farver, helbred, ressourcer, castbars, raidmarkører, klik, faseskift og `/reload`.
 - [ ] Forever og Retail — kontrollér med `/sqol darkcast`, at bossers castbars er mørke både ved siden af og under rammerne. Prøv med og uden `/sqol darkboss`, og kontrollér skjoldet ved casts, der ikke kan afbrydes.
 - [ ] Forever og Retail — prøv `/sqol darkpet` ved tilkaldelse, skift og afsked med kæledyret. Kontrollér opdatering af helbred, ressource og buffs samt klik, kamp, køretøjer og `/reload`.

@@ -214,6 +214,31 @@ function UI.ForEachBossFrame(visit)
     end
 end
 
+-- Blizzard creates the arena layout on demand, even in Edit Mode. Either
+-- option can be the first to need it, so share the creation and layout hooks.
+local arenaQueued, hookedArena, hookedArenaGenerator
+local function RefreshArena()
+    if arenaQueued or not (active.DarkArenaFrames or active.DarkCastBars) then return end
+    arenaQueued = true
+    C_Timer.After(0, function()
+        arenaQueued = false
+        UI.Apply("DarkArenaFrames")
+        UI.Apply("DarkCastBars")
+    end)
+end
+
+function UI.GetArenaFrame()
+    local arena = CompactArenaFrame
+    if not arena and CompactArenaFrame_Generate and not hookedArenaGenerator then
+        hooksecurefunc("CompactArenaFrame_Generate", RefreshArena)
+        hookedArenaGenerator = true
+    elseif arena and arena.RefreshMembers and hookedArena ~= arena then
+        hooksecurefunc(arena, "RefreshMembers", RefreshArena)
+        hookedArena = arena
+    end
+    return arena
+end
+
 local casts, castArt = {}, {}
 local function SkinCast(bar)
     if not bar or (bar.IsForbidden and bar:IsForbidden()) or not bar.Border then return end
@@ -246,6 +271,12 @@ function UI.styles.DarkCastBars(on)
     SkinCast(TargetFrame and TargetFrame.spellbar or TargetFrameSpellBar)
     SkinCast(FocusFrame and FocusFrame.spellbar or FocusFrameSpellBar)
     UI.ForEachBossFrame(function(frame) SkinCast(frame.spellbar) end)
+    local arena = UI.GetArenaFrame()
+    if arena and arena.memberUnitFrames then
+        for _, frame in ipairs(arena.memberUnitFrames) do
+            if not (frame.IsForbidden and frame:IsForbidden()) then SkinCast(frame.CastingBarFrame) end
+        end
+    end
 end
 
 function UI.Apply(key)
@@ -277,6 +308,7 @@ events:SetScript("OnEvent", function(_, event, name)
             UI.Apply("DarkPartyFrames")
             UI.Apply("DarkPetFrame")
             UI.Apply("DarkBossFrames")
+            UI.Apply("DarkArenaFrames")
         end
         if name == "Blizzard_CompactRaidFrames" then UI.Apply("DarkRaidFrames") end
         if name == "Blizzard_UIPanels_Game" or name == "Blizzard_UnitFrame" then UI.Apply("DarkCastBars") end

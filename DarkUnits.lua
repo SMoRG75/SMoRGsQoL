@@ -3,6 +3,7 @@
 local _, SQOL = ...
 local UI = SQOL.DarkUI
 if not UI then return end
+local unpack = unpack or table.unpack
 
 local skins, unitArt, unitLayers = {}, {}, {}
 local bossPanels, bossArt, bossLayers = {}, {}, {}
@@ -220,7 +221,7 @@ end
 
 -- Scale all channels equally to preserve the hue and soften bright HDR fills.
 local healthBrightness = .70
-local function UpdateHealthColor(panel, unit)
+local function UpdateHealthColor(panel, unit, nativeColor)
     local r, g, b = HealthColor(unit)
     local fill = panel.health:GetStatusBarTexture()
     if r then
@@ -228,7 +229,12 @@ local function UpdateHealthColor(panel, unit)
         panel.health:SetStatusBarColor(r * healthBrightness, g * healthBrightness, b * healthBrightness)
     else
         fill:SetTexture(UI.media .. "Silver")
-        panel.health:SetStatusBarColor(1, 1, 1)
+        if nativeColor then
+            -- Arena colors can be restricted. Pass them straight back to the bar.
+            panel.health:SetStatusBarColor(unpack(nativeColor))
+        else
+            panel.health:SetStatusBarColor(1, 1, 1)
+        end
     end
 end
 
@@ -269,7 +275,6 @@ local healthEvents = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true }
 local powerEvents = { UNIT_POWER_UPDATE = true, UNIT_MAXPOWER = true, UNIT_DISPLAYPOWER = true }
 local colorEvents = { UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_SITUATION_UPDATE = true }
 local colorUnits = { "target", "targettarget", "focus", "focustarget" }
-local unpack = unpack or table.unpack
 local colorQueued = false
 local function ScheduleHealthColors()
     if colorQueued then return end
@@ -509,14 +514,15 @@ end
 
 -- Keep Blizzard's health bars, heal predictions, role icons and auras.
 -- Separate caches let each layout restore its own artwork independently.
-local partySkins, raidSkins, partyHooks = {}, {}, {}
+local partySkins, raidSkins, arenaSkins = {}, {}, {}
+local layoutHooks = {}
 local partyEvents = CreateFrame("Frame")
 local partyOn, partyQueued = false, false
 
-local function MemberUnit(frame, raid)
+local function MemberUnit(frame, group)
     if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
     -- The raid container also enumerates compact party and arena groups.
-    if raid and (not CompactRaidGroupTypeEnum or frame.groupType ~= CompactRaidGroupTypeEnum.Raid
+    if group == "raid" and (not CompactRaidGroupTypeEnum or frame.groupType ~= CompactRaidGroupTypeEnum.Raid
         or frame.inUse == false) then return end
     local unit = frame.overrideUnit
     if not SQOL.CanUseValue(unit) then return end
@@ -524,16 +530,20 @@ local function MemberUnit(frame, raid)
     if not SQOL.CanUseValue(unit) then return end
     if unit == nil then unit = frame.unitToken end
     if not SQOL.CanUseValue(unit) or type(unit) ~= "string" then return end
-    -- Edit Mode fills empty raid slots with player or party tokens.
+    -- Edit Mode fills empty arena slots with the player.
+    if group == "arena" then
+        if unit == "player" or unit:match("^arena%d+$") then return unit end
+        return
+    end
     if unit == "player" or unit:match("^party[1-4]$") then return unit end
-    if raid and unit:match("^raid%d+$") then return unit end
+    if group == "raid" and unit:match("^raid%d+$") then return unit end
 end
 
 local function TintMember(skin)
-    local unit = MemberUnit(skin.frame, skin.raid)
+    local unit = MemberUnit(skin.frame, skin.group)
     if not unit or not UnitExists(unit) then return end
     skin.tinting = true
-    UpdateHealthColor(skin, unit)
+    UpdateHealthColor(skin, unit, skin.group == "arena" and skin.color)
     skin.tinting = false
 end
 
@@ -588,15 +598,15 @@ local function BuildMember(frame, health, compact)
     return skin
 end
 
-local function SkinMember(frame, compact, raid)
-    if not MemberUnit(frame, raid) then return end
+local function SkinMember(frame, compact, group)
+    if not MemberUnit(frame, group) then return end
     local container = frame.HealthBarContainer
     local health = compact and frame.healthBar or (container and container.HealthBar) or frame.HealthBar
     if not health or not health.GetStatusBarTexture or not health:GetStatusBarTexture() then return end
-    local cache = raid and raidSkins or partySkins
+    local cache = group == "arena" and arenaSkins or group == "raid" and raidSkins or partySkins
     local skin = cache[frame] or BuildMember(frame, health, compact)
     cache[frame] = skin
-    skin.raid = raid
+    skin.group = group
     skin.used = true
     if not skin.active then
         skin.fill = health:GetStatusBarTexture()
@@ -639,10 +649,10 @@ local function RefreshParty()
     end)
 end
 
-local function HookLayout(owner, method)
-    if owner and owner[method] and not partyHooks[owner] then
-        hooksecurefunc(owner, method, RefreshParty)
-        partyHooks[owner] = true
+local function HookLayout(owner, method, refresh)
+    if owner and owner[method] and not layoutHooks[owner] then
+        hooksecurefunc(owner, method, refresh)
+        layoutHooks[owner] = true
     end
 end
 
@@ -653,13 +663,13 @@ function UI.styles.DarkPartyFrames(on)
         partyEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
         partyEvents:RegisterUnitEvent("UNIT_CONNECTION", "party1", "party2", "party3", "party4")
         partyEvents:RegisterUnitEvent("UNIT_NAME_UPDATE", "party1", "party2", "party3", "party4")
-        HookLayout(PartyFrame, "InitializePartyMemberFrames")
+        HookLayout(PartyFrame, "InitializePartyMemberFrames", RefreshParty)
         -- Edit Mode can create the compact layout after the option is enabled.
-        if not CompactPartyFrame and CompactPartyFrame_Generate and not partyHooks.generate then
+        if not CompactPartyFrame and CompactPartyFrame_Generate and not layoutHooks.party then
             hooksecurefunc("CompactPartyFrame_Generate", RefreshParty)
-            partyHooks.generate = true
+            layoutHooks.party = true
         end
-        HookLayout(CompactPartyFrame, "RefreshMembers")
+        HookLayout(CompactPartyFrame, "RefreshMembers", RefreshParty)
         for i = 1, 4 do SkinMember(SQOL.GetPartyMemberFrame(i), false) end
         local members = CompactPartyFrame and CompactPartyFrame.memberUnitFrames
         for i = 1, 5 do SkinMember(members and members[i] or _G["CompactPartyFrameMember" .. i], true) end
@@ -672,7 +682,7 @@ function UI.styles.DarkPartyFrames(on)
 end
 
 local raidEvents = CreateFrame("Frame")
-local raidOn, raidQueued, hookedRaid
+local raidOn, raidQueued
 local function RefreshRaid()
     if not raidOn or raidQueued then return end
     -- Individual groups assign their units during the same roster event.
@@ -684,7 +694,7 @@ local function RefreshRaid()
 end
 
 local function SkinRaidMember(frame)
-    SkinMember(frame, true, true)
+    SkinMember(frame, true, "raid")
 end
 
 raidEvents:SetScript("OnEvent", RefreshRaid)
@@ -694,10 +704,7 @@ function UI.styles.DarkRaidFrames(on)
         raidEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
         local container = CompactRaidFrameContainer
         if container and container.ApplyToFrames then
-            if container.LayoutFrames and hookedRaid ~= container then
-                hooksecurefunc(container, "LayoutFrames", RefreshRaid)
-                hookedRaid = container
-            end
+            HookLayout(container, "LayoutFrames", RefreshRaid)
             -- Includes individual frames and members of the eight raid groups.
             -- Mini frames (pets and tank targets) use a separate list.
             container:ApplyToFrames("normal", SkinRaidMember)
@@ -706,4 +713,66 @@ function UI.styles.DarkRaidFrames(on)
         raidEvents:UnregisterEvent("GROUP_ROSTER_UPDATE")
     end
     RestoreUnused(raidSkins)
+end
+
+-- Before the gates open and during stealth, Blizzard shows separate frames
+-- with a texture instead of a health bar. Shade it without reading hidden specs.
+local arenaExtras = {}
+local function SkinArenaExtra(frame)
+    if not frame or (frame.IsForbidden and frame:IsForbidden()) or not frame.BarTexture then return end
+    local skin = arenaExtras[frame]
+    if not skin then
+        local shade = frame:CreateTexture(nil, "BORDER", nil, 1)
+        shade:SetAllPoints(frame.BarTexture)
+        shade:SetColorTexture(0, 0, 0, 1 - healthBrightness)
+        local mask = UI.Mask(frame, frame, true)
+        shade:AddMaskTexture(mask)
+        skin = { shade = shade, mask = mask, rim = UI.Panel(frame, frame, true, 1, true), art = {} }
+        arenaExtras[frame] = skin
+    end
+    if not skin.active then
+        frame.BarTexture:AddMaskTexture(skin.mask)
+        if frame.BackgroundTexture then frame.BackgroundTexture:AddMaskTexture(skin.mask) end
+        skin.active = true
+    end
+    UI.Font(skin.art, frame.NameText or frame.SpecNameText, nil, 1, 1, 1)
+    UI.Font(skin.art, frame.ClassNameText, nil, 1, 1, 1)
+    skin.shade:Show()
+    skin.rim:Show()
+    skin.used = true
+end
+
+local arenaEvents = CreateFrame("Frame")
+arenaEvents:SetScript("OnEvent", function()
+    -- An opponent can become visible in combat without a layout change.
+    for _, skin in pairs(arenaSkins) do
+        if skin.active then TintMember(skin) end
+    end
+end)
+
+function UI.styles.DarkArenaFrames(on)
+    local arena = on and UI.GetArenaFrame()
+    if arena then
+        arenaEvents:RegisterEvent("ARENA_OPPONENT_UPDATE")
+        local prep = arena.PreMatchFramesContainer
+        for i, frame in ipairs(arena.memberUnitFrames or {}) do
+            SkinMember(frame, true, "arena")
+            SkinArenaExtra(prep and prep.preMatchUnitFrames and prep.preMatchUnitFrames[i])
+            SkinArenaExtra(arena.stealthedUnitFrames and arena.stealthedUnitFrames[i])
+        end
+    else
+        arenaEvents:UnregisterEvent("ARENA_OPPONENT_UPDATE")
+    end
+    RestoreUnused(arenaSkins)
+    for frame, skin in pairs(arenaExtras) do
+        if skin.active and not skin.used and not (frame.IsForbidden and frame:IsForbidden()) then
+            skin.active = false
+            skin.shade:Hide()
+            skin.rim:Hide()
+            frame.BarTexture:RemoveMaskTexture(skin.mask)
+            if frame.BackgroundTexture then frame.BackgroundTexture:RemoveMaskTexture(skin.mask) end
+            UI.Restore(skin.art)
+        end
+        skin.used = nil
+    end
 end
