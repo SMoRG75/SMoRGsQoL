@@ -107,7 +107,10 @@ local playerMain, targetMain = widget(), widget()
 playerMain.StatusTexture, playerMain.HitIndicator = widget(), widget()
 function playerMain.StatusTexture:GetDrawLayer() return "OVERLAY", 2 end
 playerMain.AlternatePowerBarArea = widget()
-local context = { AttackIcon = widget(), PlayerPortraitCornerIcon = widget() }
+local context, rest = widget(), widget()
+context.AttackIcon, context.PlayerPortraitCornerIcon, context.PlayerRestLoop = widget(), widget(), rest
+context.AttackIcon:Hide()
+rest:Hide()
 PlayerFrame.PlayerFrameContent = { PlayerFrameContentMain = playerMain, PlayerFrameContentContextual = context }
 targetMain.HealthBarsContainer, targetMain.ReputationColor = widget(), widget()
 function targetMain.ReputationColor:GetDrawLayer() return "BACKGROUND", 0 end
@@ -127,12 +130,22 @@ assert(not ns.DarkPlayerFrame and not next(ActionButton1.icon.masks))
 combat = false
 fire("PLAYER_REGEN_ENABLED")
 local panel = assert(ns.DarkPlayerFrame)
+assert(not rest:IsShown(), "Do not force the resting animation outside an inn")
+-- Blizzard shows the resting animation on entry and may already show it at login.
+rest:Show()
+assert(rest:GetAlpha() == .8, "Dark unit frames must leave the resting animation visible")
+fire("PLAYER_ENTERING_WORLD", false, true)
+assert(rest:IsShown() and rest:GetAlpha() == .8 and context.alpha == .8)
+assert(not context.AttackIcon:IsShown(), "Resting must not force the combat swords on")
+assert(context.PlayerPortraitCornerIcon.alpha == 0 and playerMain.disabled == "OVERLAY")
+rest:Hide()
 assert(panel.name.text == "2 | Soren" and panel.percent.text == "75%" and panel.power.value == 10)
 assert(PlayerFrame.PlayerFrameContainer.alpha == 0 and MainActionBar.EndCaps.alpha == 0)
 assert(next(ActionButton1.icon.masks) and ActionButton1.TextOverlayContainer.HotKey.flags == "OUTLINE")
 local count = #frames
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 assert(count == #frames, "Refresh must reuse existing art")
+assert(not rest:IsShown() and rest:GetAlpha() == .8, "Leaving the inn must keep Blizzard in control")
 local targetPanel, totPanel, focusPanel, focusTarget
 for _, f in ipairs(frames) do
     if f.parent == TargetFrame then targetPanel = f end
@@ -142,12 +155,14 @@ for _, f in ipairs(frames) do
 end
 -- Combat feedback and reaction changes rewrite the stock textures after login.
 combat = true
+context.AttackIcon:Show()
 target = "Boar"
 fire("PLAYER_TARGET_CHANGED")
 playerMain.StatusTexture:SetAlpha(.9)
 targetMain.ReputationColor:SetAlpha(1)
 assert(playerMain.disabled == "OVERLAY", "Stock combat ring became visible")
-assert(playerMain.HitIndicator.alpha == 0 and context.AttackIcon.alpha == 0, "Stock hit text or swords overlap")
+assert(playerMain.HitIndicator.alpha == 0, "Stock hit text overlaps the portrait")
+assert(context.AttackIcon:IsShown() and context.AttackIcon:GetAlpha() == .8, "Keep Blizzard's crossed swords visible")
 assert(playerMain.AlternatePowerBarArea.alpha == .8 and playerMain.alpha == .8)
 assert(targetMain.disabled == "BACKGROUND", "Reaction color leaked over target")
 assert(TargetFrame.TargetFrameContent.TargetFrameContentContextual.alpha == .8, "Keep target auras")
@@ -158,6 +173,9 @@ totPanel.portrait.unit = nil
 fire("UNIT_PORTRAIT_UPDATE", "targettarget")
 assert(totPanel.portrait.unit == "targettarget")
 combat = false
+context.AttackIcon:Hide()
+fire("EDIT_MODE_LAYOUTS_UPDATED")
+assert(not context.AttackIcon:IsShown() and context.AttackIcon:GetAlpha() == .8)
 target = nil
 fire("PLAYER_TARGET_CHANGED")
 assert(not targetPanel.shown)

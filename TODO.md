@@ -4,6 +4,7 @@
 
 De mørke udseender under **Interface** og **Reputation & XP** er slået fra som standard. Brug Blizzards egne rammer uden andre addons, der erstatter dem.
 
+- [x] Brugeren har bekræftet i spillet, at den mørke spilleramme viser Zzz ved hvile og de krydsede sværd i kamp.
 - [x] WoW Forever — brugeren har bekræftet udseendet af unitframes, actionbars, quest tracker og damage meter med billeder den 18. december 2026.
 - [x] WoW Forever — brugeren har den 18. december 2026 godkendt udseendet af XP- og reputation-bjælkerne med centreret tekst og farvede tal.
 - [x] Brugeren har bekræftet i spillet, at XP- og reputation-bjælkerne forbliver mørke efter `/reload`. Klienten er ikke angivet.

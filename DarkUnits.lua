@@ -125,9 +125,8 @@ local function HideStock(frame, unit, small, original, hiddenLayers)
         UI.Fade(original, PlayerLevelText)
         local context = content and content.PlayerFrameContentContextual
         if context then
-            UI.Fade(original, context.AttackIcon)
+            -- Blizzard switches between the crossed swords and the resting animation.
             UI.Fade(original, context.PlayerPortraitCornerIcon)
-            UI.Fade(original, context.PlayerRestLoop)
         end
     end
     if small or not main then
