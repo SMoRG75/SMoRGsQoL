@@ -60,6 +60,15 @@ local function widget()
     function w:EnableMouse(value) assert(not value) end
     function w:SetStatusBarColor(r, g, b) self.color = { r, g, b } end
     function w:SetPoint(point, ...) self.points = self.points or {}; self.points[point] = { ... } end
+    function w:GetNumPoints()
+        local count = 0
+        for _ in pairs(self.points or {}) do count = count + 1 end
+        return count
+    end
+    function w:GetPoint()
+        local key, point = next(self.points)
+        return key, point[1], point[2], point[3], point[4]
+    end
     return w
 end
 function CreateFrame(_, _, parent)
@@ -143,11 +152,6 @@ local swords = context.AttackIcon
 function swords:ClearAllPoints()
     assert(not combat, "Only move Blizzard's icon outside combat")
     self.points = {}
-end
-function swords:GetNumPoints() return next(self.points) and 1 or 0 end
-function swords:GetPoint()
-    local key, point = next(self.points)
-    return key, point[1], point[2], point[3], point[4]
 end
 swords:SetPoint("TOPLEFT", context, "TOPLEFT", 64, -62)
 context.AttackIcon:Hide()
@@ -1153,6 +1157,86 @@ do
     second.Icon:SetTexture("another-buff")
     fire("PLAYER_ENTERING_WORLD", false, true)
     assert(second.Icon.path == "another-buff" and second.rim.anchor == second.Icon)
+
+    -- The self-target screenshot shows the target's aura container. Blizzard
+    -- lays its rows out relative to the centered stock texture, even when hidden.
+    local container = TargetFrame.TargetFrameContainer
+    local texture = container:CreateTexture()
+    container.FrameTexture, container.parent = texture, TargetFrame
+    function texture:ClearAllPoints()
+        assert(not combat, "Never move the target texture in combat")
+        self.points = {}
+    end
+    texture:SetPoint("CENTER", container, "CENTER", 0, 0)
+    TargetFrame:SetSize(232, 100)
+    texture:SetSize(194, 70)
+    local auras = fixed()
+    TargetFrame.TargetFrameContent.TargetFrameContentContextual.Auras = auras
+    function TargetFrame:UpdateSystemSettingBuffsOnTop(above)
+        self.buffsOnTop = above
+    end
+    TargetFrame:UpdateSystemSettingBuffsOnTop(true)
+    local icon = fixed()
+    icon.Duration, icon.Count = fixed(), fixed()
+    icon.Duration:SetText("12 s")
+    icon.Count:SetText("3")
+    icon:SetScript("OnEnter", tooltip)
+    auras.first = icon
+    local function layout(count)
+        local anchor, parent, relative, x, y = texture:GetPoint()
+        assert(parent == container and anchor == relative and y == 0)
+        local left = x + (anchor == "CENTER" and (TargetFrame.width - texture.width) / 2 or 0)
+        local scale = texture:GetEffectiveScale()
+        -- Blizzard fits five large 21-unit icons with 3-unit gaps in 122 units.
+        for i = 1, count do
+            local column = (i - 1) % 5
+            local position = (left + 5 + column * 24) * scale
+            local edge = targetPanel.points.LEFT[3] * targetPanel:GetEffectiveScale()
+            assert(math.abs(position - edge - column * 24 * scale) < .001, "Align every row with the target panel")
+        end
+        assert(auras.first == icon and icon.handler == tooltip and icon.handler() == "original tooltip")
+        assert(icon.Duration.text == "12 s" and icon.Count.text == "3")
+        assert(first.rim:IsShown() and first.Icon.masks[mask], "Keep the separate player buff skin")
+    end
+    toggle("DarkUnitFrames", true)
+    for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+        TargetFrame:SetScale(scale)
+        fire("EDIT_MODE_LAYOUTS_UPDATED")
+        combat = true
+        for _, count in ipairs({ 1, 2, 5, 6, 12, 5, 0, 1 }) do
+            fire("UNIT_AURA", "target")
+            layout(count)
+        end
+        combat = false
+    end
+    TargetFrame:SetScale(1)
+    TargetFrame:UpdateSystemSettingBuffsOnTop(false)
+    assert(texture.points.CENTER and not texture.points.LEFT, "Keep bottom rows and the cast bar in place")
+    TargetFrame:UpdateSystemSettingBuffsOnTop(true)
+    layout(6)
+    TargetFrame:UpdateSystemSettingBuffsOnTop(false)
+    texture.points.CENTER[4] = secret
+    ns.CanUseValue = function(value) return value ~= secret end
+    TargetFrame:UpdateSystemSettingBuffsOnTop(true)
+    assert(texture.points.CENTER[4] == secret and not texture.points.LEFT)
+    ns.CanUseValue = function() return true end
+    texture.points.CENTER[4] = 0
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    layout(7)
+    combat = true
+    toggle("DarkUnitFrames", false)
+    layout(6)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(texture.points.CENTER and not texture.points.LEFT)
+    TargetFrame:UpdateSystemSettingBuffsOnTop(true)
+    assert(texture.points.CENTER, "Ignore Edit Mode changes when disabled")
+    texture:SetPoint("RIGHT", container, "RIGHT", 0, 0)
+    toggle("DarkUnitFrames", true)
+    assert(texture:GetNumPoints() == 2 and texture.points.RIGHT and texture.points.CENTER)
+    toggle("DarkUnitFrames", false)
+    container.FrameTexture = nil
+
     combat = true
     toggle("DarkBuffs", false)
     assert(first.rim:IsShown())

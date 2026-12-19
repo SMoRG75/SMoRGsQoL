@@ -34,8 +34,11 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] `tests/darkui.lua` simulerer vandret og lodret layout ved 75, 100, 140 og 200 % skalering, sammenfoldning og udvidelse, genbrug af knapper, genindlæsning og deaktivering efter kamp.
   - [x] Brugeren har bekræftet i spillet, at de mørke kanter virker. De enkelte skaleringer, værktøjstip, pilen, `/reload` og deaktivering er ikke bekræftet særskilt for begge klienter.
 
-- [ ] **6. Venstrestil spillerens buffs**
-  - Placér første ikon ved venstre kant af rammen, og lad rækken vokse mod højre. Kontrollér placeringen, når buffs tilføjes og udløber. [Billedet viser rækken over en ramme med portrættet til højre](output/dark-ui/06-alignment.png). Identificér den viste ramme i klienten, så den rigtige række flyttes.
+- [x] **6. Venstrestil spillerens buffs**
+  - [x] [Billedet](output/dark-ui/06-alignment.png) viser målrammen (`TargetFrame`). På det fulde skærmbillede fra WoW Forever har Soren valgt sig selv som mål.
+  - [x] `DarkUnits.lua` venstrestiller rækkerne over den mørke målramme. Blizzard styrer stadig rækkeskift og ikoner. Placeringen under målet og spillerens separate buffrække fra punkt 5 er uændret.
+  - [x] `tests/darkui.lua` simulerer tilføjelse og udløb, op til tre rækker ved 75, 100, 140 og 200 % skalering, Edit Mode, genindlæsning og deaktivering efter kamp. Testen kontrollerer også, at varighed, antal, værktøjstip og de mørke kanter fra punkt 5 bevares.
+  - [x] Brugeren har bekræftet i spillet, at venstrestillingen virker. Klient og de enkelte testscenarier er ikke angivet særskilt.
 
 - [ ] **7. Gør Hunter-kæledyrets statusikon tydeligere**
   - Giv [det lille humørikon](output/dark-ui/07-pet.png) en tydeligere mørk indramning og bedre kontrast. Bevar de forskellige humørtilstande og værktøjstippet på klienter, der viser ikonet.

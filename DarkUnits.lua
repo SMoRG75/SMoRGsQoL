@@ -223,6 +223,17 @@ local function UpdateAttackSlot(panel)
     end
 end
 
+-- Only replace a single anchor that we can restore exactly.
+local function SingleAnchor(region)
+    local count = region:GetNumPoints()
+    if not SQOL.CanUseValue(count) or count ~= 1 then return end
+    local point = { region:GetPoint(1) }
+    for i = 1, 5 do
+        if not SQOL.CanUseValue(point[i]) then return end
+    end
+    if point[1] then return point end
+end
+
 local function RestoreAttackIcon(panel)
     if not panel or not panel.attackPoint then return end
     panel.attackIcon:ClearAllPoints()
@@ -239,17 +250,36 @@ local function AttachAttackIcon(panel, frame)
 
     -- Save Blizzard's single anchor once, before any Edit Mode refresh.
     if not panel.attackPoint then
-        local count = icon:GetNumPoints()
-        if not SQOL.CanUseValue(count) or count ~= 1 then return end
-        local point = { icon:GetPoint(1) }
-        for i = 1, 5 do
-            if not SQOL.CanUseValue(point[i]) then return end
-        end
-        if not point[1] then return end
+        local point = SingleAnchor(icon)
+        if not point then return end
         panel.attackPoint, panel.attackIcon = point, icon
     end
     icon:ClearAllPoints()
     icon:SetPoint("CENTER", panel.attackSlot, "CENTER", 0, 0)
+end
+
+-- Blizzard starts each target aura row 5 units inside FrameTexture, matching
+-- our panel inset. Align the hidden texture instead of touching aura buttons.
+-- Leave bottom rows alone because the cast bar can be anchored to them.
+local auraTexture, auraPoint, auraHookFrame
+local function AlignTargetAuras()
+    local frame = TargetFrame
+    local container = frame and frame.TargetFrameContainer
+    local texture = enabled and container and SQOL.CanUseValue(frame.buffsOnTop)
+        and frame.buffsOnTop and container.FrameTexture
+    if not SQOL.CanUseTable(texture) then texture = nil end
+    if auraTexture == texture then return end
+    if auraTexture then
+        auraTexture:ClearAllPoints()
+        auraTexture:SetPoint(unpack(auraPoint, 1, 5))
+        auraTexture, auraPoint = nil, nil
+    end
+    if not texture or (texture.IsForbidden and texture:IsForbidden()) then return end
+    local point = SingleAnchor(texture)
+    if not point or point[1] ~= "CENTER" or point[2] ~= container or point[3] ~= "CENTER" then return end
+    auraTexture, auraPoint = texture, point
+    texture:ClearAllPoints()
+    texture:SetPoint("LEFT", container, "LEFT", 0, point[5])
 end
 
 local function UpdateSecondary(panel)
@@ -544,6 +574,13 @@ function UI.styles.DarkUnitFrames(on)
         SQOL.DarkPlayerFrame = nil
     end
     enabled = on
+    if on and TargetFrame and TargetFrame.UpdateSystemSettingBuffsOnTop and auraHookFrame ~= TargetFrame then
+        auraHookFrame = TargetFrame
+        hooksecurefunc(TargetFrame, "UpdateSystemSettingBuffsOnTop", function()
+            if enabled and not InCombatLockdown() then AlignTargetAuras() end
+        end)
+    end
+    AlignTargetAuras()
     SQOL.UpdatePlayerFrameIlvlAnchor()
 end
 
