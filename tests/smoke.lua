@@ -420,6 +420,24 @@ assert(PlayerName.anchor[5] == -35 and targetName.anchor[5] == -2, 'Lifting twic
 PlayerName.anchor[5] = -37 -- Blizzard re-anchors the player name
 sqol.LiftUnitFrameNames()
 assert(PlayerName.anchor[5] == -35 and targetName.anchor[5] == -2)
+
+-- GetPoint can return inaccessible values that still look like strings or numbers.
+do
+    local focusName = nameText(-4)
+    FocusFrame = { TargetFrameContent = { TargetFrameContentMain = { Name = focusName } } }
+    targetName.anchor = { 'LEFT', 'targetBox', 'RIGHT', 12, -6 }
+    for i = 5, 1, -1 do
+        local secret = targetName.anchor[i]
+        canaccessvalue = function(value) return value ~= secret end
+        sqol.LiftUnitFrameNames()
+        assert(targetName.anchor[5] == -6, 'Skip the target if anchor field ' .. i .. ' is secret')
+        assert(focusName.anchor[5] == -2, 'A secret target anchor does not block the focus name')
+    end
+    canaccessvalue = nil
+    sqol.LiftUnitFrameNames()
+    assert(targetName.anchor[5] == -4, 'Lift the target when its anchor is readable again')
+    FocusFrame = nil
+end
 sqol.IsForever = false
 PlayerName, TargetFrame = nil, nil
 

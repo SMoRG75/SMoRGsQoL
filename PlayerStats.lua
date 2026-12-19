@@ -371,8 +371,10 @@ function SQOL.LiftUnitFrameNames()
     for _, name in ipairs(SQOL_UnitFrameNames()) do
         if name.GetPoint then
             local point, relativeTo, relativePoint, x, y = name:GetPoint(1)
-            -- Blizzard re-anchors with its own offset; skip one we already lifted.
-            if point and type(y) == "number" and y ~= liftedY[name] then
+            -- GetPoint can return secret offsets and anchor points even outside combat.
+            if SQOL.CanUseValue(y) and type(y) == "number" and y ~= liftedY[name]
+                and SQOL.CanUseValue(point) and point and SQOL.CanUseValue(relativeTo)
+                and SQOL.CanUseValue(relativePoint) and SQOL.CanUseValue(x) then
                 liftedY[name] = y + NAME_LIFT
                 name:SetPoint(point, relativeTo, relativePoint, x, liftedY[name])
             end
