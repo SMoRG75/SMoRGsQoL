@@ -83,6 +83,11 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 
 ## Tidligere opgaver — afsluttet
 
+- [x] **Beskyttede værdier i WoW (secret values) — 19. december 2026**
+  - `fef8301` retter fejlen i WoW Forever, hvor `PlayerStats.lua` sammenlignede en beskyttet Y-værdi fra `GetPoint()`. Kun navnet med den utilgængelige placering springes over.
+  - `4ceb65d` sikrer questvisning, grupperammer, Dark UI, spillerstatistik, rækkevidde og minimap. Den almindelige questtæller og Smart Quest Radar deler `SQOL.CanUseTable()` i `Core.lua`. En beskyttet tooltipkolonne forhindrer ikke længere tælleren i at vise læsbar fremdrift.
+  - Brugeren har bekræftet begge rettelser. Alle otte Lua-testfiler bestod via WSL. De 12 fejlsituationer blev efterprøvet i simulering. De særskilte klientprøver ovenfor står fortsat åbne.
+
 - [x] **1. Fix placering af ilvl og speed i WoW Forever**
   - `SQOL.UpdatePlayerFrameIlvlAnchor()` i `PlayerStats.lua:218` er lavet til Retail-PlayerFrame; Forever har et andet layout.
   - Brug `SQOL.IsForever` (`Core.lua:15`) til at vælge egne anchors/offsets for ilvl og speed.
