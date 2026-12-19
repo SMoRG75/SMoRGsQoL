@@ -12,6 +12,8 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [x] Brugeren har godkendt de dæmpede farver på spillerens og målets helbredsbjælker.
 - [x] Brugeren har bekræftet i spillet, at Target of Target nu viser den rigtige farve.
 - [x] Brugeren har bekræftet i spillet, at Focus og Focus Target viser de rigtige farver.
+- [x] Brugeren har bekræftet i spillet, at party frames viser de rigtige klassefarver.
+- [ ] Forever og Retail — kontrollér klik, rolleikoner, buffs, indkommende healing, gruppeskift, `/reload` og deaktivering af `/sqol darkparty` i begge gruppelayouts.
 - [ ] Kontrollér i spillet, at Target of Target skifter farve, når målet vælger en NPC. Skiftet er dækket af Lua-testen.
 - [ ] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
 - [ ] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.

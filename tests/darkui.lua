@@ -56,6 +56,7 @@ function CreateFrame(_, _, parent)
     return f
 end
 function hooksecurefunc(obj, key, hook)
+    if type(obj) == "string" then obj, key, hook = _G, obj, key end
     local old = assert(obj[key])
     obj[key] = function(...) old(...); hook(...) end
 end
@@ -88,7 +89,7 @@ function InCombatLockdown() return combat end
 C_Timer = { After = function(_, fn) fn() end }
 local ns = { ADDON_NAME = "SMoRGsQoL", DB = {}, CanUseValue = function() return true end,
     UpdatePlayerFrameIlvlAnchor = function() end }
-for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
+for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "PartyLevels.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
     assert(loadfile(file))("SMoRGsQoL", ns)
 end
 local function toggle(key, on)
@@ -276,6 +277,79 @@ assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
 assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
+-- Party frames retain native status bars and all their heal/role overlays.
+do
+    local oldClass = UnitClass
+    function UnitClass(unit) return "Class", unit == "party1" and "MAGE" or "PRIEST" end
+    local function member(unit, compact)
+        local f, bar = fixed(), fixed()
+        f.unit, f.health = unit, bar
+        bar:SetStatusBarTexture("stock")
+        bar:SetStatusBarColor(0, 1, 0)
+        function bar:GetStatusBarColor() return self.color[1], self.color[2], self.color[3] end
+        bar.MyHealPredictionBar = widget()
+        if compact then
+            f.healthBar, f.name, f.background = bar, widget(), widget()
+        else
+            f.HealthBarContainer = { HealthBar = bar }
+            f.Texture, f.Name, f.Portrait, f.PortraitMask = widget(), widget(), widget(), widget()
+            f.Portrait:AddMaskTexture(f.PortraitMask)
+            f.PartyMemberOverlay = { RoleIcon = widget(), Status = widget() }
+            function f:UpdateArt() bar.fill:SetAtlas("new-art") end
+        end
+        return f
+    end
+    toggle("DarkPartyFrames", true)
+    local regular, compact = member("party1"), member("player", true)
+    local raid, pet, forbidden = member("raid1", true), member("partypet1", true), member("party4", true)
+    function forbidden:IsForbidden() return true end
+    PartyFrame = fixed()
+    function PartyFrame:InitializePartyMemberFrames() self.MemberFrame1 = regular end
+    function CompactPartyFrame_Generate()
+        CompactPartyFrame = { memberUnitFrames = { compact, raid, pet, forbidden } }
+        function CompactPartyFrame:RefreshMembers() end
+    end
+    fire("ADDON_LOADED", "Blizzard_UnitFrame")
+    PartyFrame:InitializePartyMemberFrames()
+    checkTint(regular, .25, .78, .92)
+    CompactPartyFrame_Generate()
+    checkTint(compact, 1, 1, 1)
+    assert(regular.Texture.alpha == 0 and not regular.Portrait.masks[regular.PortraitMask])
+    assert(regular.PartyMemberOverlay.RoleIcon.alpha == .8 and regular.health.MyHealPredictionBar.alpha == .8)
+    assert(compact.background.alpha == 0 and compact.name.flags == "OUTLINE")
+    assert(raid.background.alpha == .8 and pet.background.alpha == .8 and forbidden.background.alpha == .8)
+    local before = #frames
+    regular:UpdateArt()
+    checkTint(regular, .25, .78, .92)
+    compact.unit = "party1"
+    CompactPartyFrame:RefreshMembers()
+    checkTint(compact, .25, .78, .92)
+    compact.health:SetStatusBarColor(.2, .5, .3)
+    checkTint(compact, .25, .78, .92)
+    regular.unit = "party2"
+    fire("GROUP_ROSTER_UPDATE")
+    checkTint(regular, 1, 1, 1)
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    checkTint(compact, .25, .78, .92)
+    assert(#frames == before and not ns.DarkPlayerFrame)
+    compact.unit = "raid1"
+    CompactPartyFrame:RefreshMembers()
+    assert(compact.background.alpha == .8 and compact.health.color[1] == .2)
+    compact.unit = "party1"
+    fire("GROUP_ROSTER_UPDATE")
+    combat = true
+    toggle("DarkPartyFrames", false)
+    assert(regular.Texture.alpha == 0)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(regular.Texture.alpha == .8 and regular.Portrait.masks[regular.PortraitMask])
+    assert(regular.health.fill.atlas == "new-art" and regular.Name.flags == "")
+    assert(compact.health.fill.path == "stock" and not next(compact.health.fill.masks))
+    assert(compact.health.color[1] == .2 and compact.background.alpha == .8)
+    compact.health:SetStatusBarColor(.8, .2, .1)
+    assert(compact.health.color[1] == .8, "Disabled hooks must leave native colors alone")
+    UnitClass = oldClass
+end
 PlayerCastingBarFrame = fixed()
 local cast = PlayerCastingBarFrame
 cast.TextBorder, cast.Border, cast.Background = widget(), widget(), widget()
@@ -454,4 +528,4 @@ C_Timer.After = after
 slot:ApplyPendingBarToShow(1)
 assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
 assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)
-print("PASS: dark UI, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")
+print("PASS: dark UI, party layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")

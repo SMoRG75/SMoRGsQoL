@@ -331,3 +331,158 @@ function UI.styles.DarkUnitFrames(on)
     enabled = on
     SQOL.UpdatePlayerFrameIlvlAnchor()
 end
+
+-- Keep Blizzard's party health bars, heal predictions, role icons and auras.
+-- Only the five compact party buttons and four regular members are eligible.
+local partySkins, partyHooks = {}, {}
+local partyEvents = CreateFrame("Frame")
+local partyOn, partyQueued = false, false
+
+local function PartyUnit(frame)
+    if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
+    local unit = frame.overrideUnit
+    if not SQOL.CanUseValue(unit) then return end
+    if unit == nil then unit = frame.unit end
+    if not SQOL.CanUseValue(unit) then return end
+    if unit == nil then unit = frame.unitToken end
+    if SQOL.CanUseValue(unit) and type(unit) == "string" and (unit == "player" or unit:match("^party[1-4]$")) then
+        return unit
+    end
+end
+
+local function TintMember(skin)
+    local unit = PartyUnit(skin.frame)
+    if not unit or not UnitExists(unit) then return end
+    skin.tinting = true
+    UpdateHealthColor(skin, unit)
+    skin.tinting = false
+end
+
+local function RestoreMember(skin)
+    if not skin.active then return end
+    local frame = skin.frame
+    if frame.IsForbidden and frame:IsForbidden() then return end
+    skin.active = false
+    skin.background:Hide()
+    skin.rim:Hide()
+    UI.Restore(skin.art)
+    if skin.portraitMask then
+        frame.Portrait:RemoveMaskTexture(skin.portraitMask)
+        frame.Portrait:AddMaskTexture(frame.PortraitMask)
+    end
+    if skin.compact then skin.fill:RemoveMaskTexture(skin.mask) end
+    if skin.atlas then skin.fill:SetAtlas(skin.atlas) else skin.fill:SetTexture(skin.texture) end
+    skin.health:SetStatusBarColor(unpack(skin.color))
+end
+
+local function BuildMember(frame, health, compact)
+    local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+    if compact then
+        bg:SetAllPoints(frame)
+    else
+        -- Leave the space below the portrait free for pets and auras.
+        bg:SetPoint("TOPLEFT", 2, -2)
+        bg:SetPoint("BOTTOMRIGHT", -1, 9)
+    end
+    bg:SetColorTexture(.075, .074, .09, 1)
+    local mask = UI.Mask(frame, bg, true)
+    bg:AddMaskTexture(mask)
+    local skin = { frame = frame, health = health, background = bg, mask = mask,
+        compact = compact, rim = UI.Panel(frame, bg, true, 1, true), art = {} }
+    if not compact and frame.Portrait and frame.PortraitMask then
+        skin.portraitMask = UI.Mask(frame, frame.Portrait)
+    end
+    -- Blizzard recolors the same bar as party members change. Remember its
+    -- latest color for disabling the skin, without hooking raid or nameplate code.
+    hooksecurefunc(health, "SetStatusBarColor", function(bar)
+        if not skin.active or skin.tinting then return end
+        skin.color = { bar:GetStatusBarColor() }
+        TintMember(skin)
+    end)
+    if not compact and frame.UpdateArt then
+        hooksecurefunc(frame, "UpdateArt", function()
+            if skin.active and skin.fill:GetAtlas() then
+                skin.atlas, skin.texture = skin.fill:GetAtlas(), skin.fill:GetTexture()
+                TintMember(skin)
+            end
+        end)
+    end
+    return skin
+end
+
+local function SkinMember(frame, compact)
+    if not PartyUnit(frame) then return end
+    local container = frame.HealthBarContainer
+    local health = compact and frame.healthBar or (container and container.HealthBar) or frame.HealthBar
+    if not health or not health.GetStatusBarTexture or not health:GetStatusBarTexture() then return end
+    local skin = partySkins[frame] or BuildMember(frame, health, compact)
+    partySkins[frame] = skin
+    skin.used = true
+    if not skin.active then
+        skin.fill = health:GetStatusBarTexture()
+        skin.atlas, skin.texture = skin.fill:GetAtlas(), skin.fill:GetTexture()
+        skin.color = { health:GetStatusBarColor() }
+        if skin.portraitMask then
+            frame.Portrait:RemoveMaskTexture(frame.PortraitMask)
+            frame.Portrait:AddMaskTexture(skin.portraitMask)
+        end
+        if compact then skin.fill:AddMaskTexture(skin.mask) end
+        skin.active = true
+    end
+    if compact then
+        UI.Fade(skin.art, frame.background)
+    else
+        UI.Fade(skin.art, frame.Texture)
+        UI.Fade(skin.art, frame.VehicleTexture)
+        UI.Fade(skin.art, frame.Flash)
+        UI.Fade(skin.art, frame.PartyMemberOverlay and frame.PartyMemberOverlay.Status)
+    end
+    UI.Font(skin.art, frame.Name or frame.name, nil, 1, 1, 1)
+    skin.background:Show()
+    skin.rim:Show()
+    TintMember(skin)
+end
+
+local function RefreshParty()
+    if not partyOn or partyQueued then return end
+    partyQueued = true
+    C_Timer.After(0, function()
+        partyQueued = false
+        UI.Apply("DarkPartyFrames")
+    end)
+end
+
+local function HookLayout(owner, method)
+    if owner and owner[method] and not partyHooks[owner] then
+        hooksecurefunc(owner, method, RefreshParty)
+        partyHooks[owner] = true
+    end
+end
+
+partyEvents:SetScript("OnEvent", RefreshParty)
+function UI.styles.DarkPartyFrames(on)
+    partyOn = on
+    if on then
+        partyEvents:RegisterEvent("GROUP_ROSTER_UPDATE")
+        partyEvents:RegisterUnitEvent("UNIT_CONNECTION", "party1", "party2", "party3", "party4")
+        partyEvents:RegisterUnitEvent("UNIT_NAME_UPDATE", "party1", "party2", "party3", "party4")
+        HookLayout(PartyFrame, "InitializePartyMemberFrames")
+        -- Edit Mode can create the compact layout after the option is enabled.
+        if not CompactPartyFrame and CompactPartyFrame_Generate and not partyHooks.generate then
+            hooksecurefunc("CompactPartyFrame_Generate", RefreshParty)
+            partyHooks.generate = true
+        end
+        HookLayout(CompactPartyFrame, "RefreshMembers")
+        for i = 1, 4 do SkinMember(SQOL.GetPartyMemberFrame(i), false) end
+        local members = CompactPartyFrame and CompactPartyFrame.memberUnitFrames
+        for i = 1, 5 do SkinMember(members and members[i] or _G["CompactPartyFrameMember" .. i], true) end
+    else
+        partyEvents:UnregisterEvent("GROUP_ROSTER_UPDATE")
+        partyEvents:UnregisterEvent("UNIT_CONNECTION")
+        partyEvents:UnregisterEvent("UNIT_NAME_UPDATE")
+    end
+    for _, skin in pairs(partySkins) do
+        if not skin.used then RestoreMember(skin) end
+        skin.used = nil
+    end
+end

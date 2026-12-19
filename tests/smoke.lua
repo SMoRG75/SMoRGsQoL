@@ -4,6 +4,7 @@ local frames, pending, messages = {}, {}, {}
 local function widget()
     local w = { scripts = {}, events = {}, shown = false }
     function w:RegisterEvent(event) self.events[event] = true end
+    w.RegisterUnitEvent = w.RegisterEvent
     function w:UnregisterEvent(event) self.events[event] = nil end
     function w:SetScript(event, fn) self.scripts[event] = fn end
     function w:HookScript(event, fn) self.scripts[event] = fn end
@@ -182,7 +183,7 @@ assert(not sqol.DB.ShowItemLevel and not sqol.DB.ShowMovementSpeed)
 assert(not sqol.DB.ColorProgress and not sqol.DB.ColorStatusBarProgress)
 assert(not sqol.DB.ShowTooltipTarget)
 assert(not sqol.DB.SmartQuestRadar, 'Radar defaults off and both slash commands toggle it')
-assert(not sqol.DB.DarkUnitFrames and not sqol.DB.DarkActionBars
+assert(not sqol.DB.DarkUnitFrames and not sqol.DB.DarkPartyFrames and not sqol.DB.DarkActionBars
     and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter and not sqol.DB.DarkProgressBars)
 assert(sqol.iLvlHolder and not sqol.iLvlHolder:IsShown())
 
@@ -1259,6 +1260,8 @@ SlashCmdList.SQOL('darkbars')
 SlashCmdList.SQOL('darkquests')
 SlashCmdList.SQOL('darkmeter')
 SlashCmdList.SQOL('darkcast')
+SlashCmdList.SQOL('darkparty')
+assert(sqol.DB.DarkPartyFrames and not sqol.DB.DarkUnitFrames)
 SlashCmdList.SQOL('darkbags')
 SlashCmdList.SQOL('darkmicro')
 assert(sqol.DB.DarkCastBars and sqol.DB.DarkBagBar and sqol.DB.DarkMicroMenu)
@@ -1287,6 +1290,7 @@ SlashCmdList.SQOL('damageheight')
 assert(sqol.DB.DarkActionBars and sqol.DB.DarkQuestTracker and sqol.DB.DarkDamageMeter)
 SlashCmdList.SQOL('reset')
 assert(not sqol.DB.DarkCastBars and not sqol.DB.DarkBagBar and not sqol.DB.DarkMicroMenu)
+assert(not sqol.DB.DarkPartyFrames)
 assert(tonumber(heights.WorldTextScreenY_v2) == .015 and tonumber(heights.WorldTextCritScreenY_v2) == .03)
 C_CVar = nil
 assert(not sqol.DB.DarkActionBars and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter)

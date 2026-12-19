@@ -129,6 +129,7 @@ SQOL.defaults = {
     SquareMinimap = false,
 
     DarkUnitFrames = false,
+    DarkPartyFrames = false,
     DarkActionBars = false,
     DarkCastBars = false,
     DarkBagBar = false,

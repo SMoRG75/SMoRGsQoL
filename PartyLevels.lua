@@ -11,7 +11,7 @@ SQOL._partyFramesHooked = SQOL._partyFramesHooked or {}
 
 local PARTY_MEMBER_COUNT = 4
 
-local function SQOL_GetPartyMemberFrame(i)
+function SQOL.GetPartyMemberFrame(i)
     local partyFrame = rawget(_G, "PartyFrame")
     if partyFrame then
         -- Retail (10.0+): PartyFrame.MemberFrame1 .. MemberFrame4
@@ -76,7 +76,7 @@ local function SQOL_UpdatePartyMemberLevel(i)
         return
     end
 
-    local frame = SQOL_GetPartyMemberFrame(i)
+    local frame = SQOL.GetPartyMemberFrame(i)
     if not frame then
         if existing then existing:Hide() end
         return
@@ -220,7 +220,7 @@ end
 
 local function SQOL_HookPartyMemberFrames()
     for i = 1, PARTY_MEMBER_COUNT do
-        local frame = SQOL_GetPartyMemberFrame(i)
+        local frame = SQOL.GetPartyMemberFrame(i)
         if frame and not SQOL._partyFramesHooked[i] and frame.HookScript then
             SQOL._partyFramesHooked[i] = true
             frame:HookScript("OnShow", function()
