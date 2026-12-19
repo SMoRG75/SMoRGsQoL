@@ -1,44 +1,88 @@
 # TODO
 
-## Mørkt udseende — afprøvning i spillet
+## Dark UI og indstillinger — én opgave pr. chat
+
+Vælg ét nummer i en ny chat. Brug billederne som reference for det nuværende udseende. Opdatér det valgte punkt med resultatet og eventuelle åbne klientprøver. Gem indstillingsvinduet til sidst, så det også dækker ændringerne fra punkt 1–9.
+
+Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 under Dark UI og indstillinger. Åbn de tilknyttede billeder.”*
+
+- [ ] **1. Firkantede portrætter og drager på elite- og rare-mål**
+  - Lad portrættet fylde det firkantede felt på spiller- og målrammen uden runde, sorte hjørner. Bevar ansigtets proportioner.
+  - Vis Blizzards drage ved målportrættet for elite, rare og rare elite. Skift mellem disse og en almindelig NPC, og kontrollér, at den rigtige markering vises eller forsvinder.
+  - Se [de mørke rammer](output/dark-ui/01-party.png) og [Blizzards elitedrage](output/dark-ui/02-elite.png).
+
+- [ ] **2. Klassefarve på Target of Target i en gruppe**
+  - [Leopold vises med grå bjælke i gruppen](output/dark-ui/01-party.png). Når målets mål er en spiller, skal den lille ramme bruge spillerens klassefarve som [i solo](output/dark-ui/04-solo.png).
+  - Kontrollér samme mål før, under og efter gruppen. Skift også mellem gruppemedlemmer og en NPC, mens det primære mål er uændret. Bevar NPC-farver og håndtering af beskyttede værdier.
+
+- [ ] **3. Centrér kampsværdene i spillerammen**
+  - Flyt [de krydsede sværd](output/dark-ui/03-combat.png) fra den nederste kant til midten af rammen. Hold navn, procent og ressourcebjælker læselige. Kontrollér skift mellem kamp, normal tilstand og hvile (Zzz).
+
+- [ ] **4. Tilpas portrættet på Target of Target**
+  - [I solo er farven korrekt, men portrættet går ud over kanten](output/dark-ui/04-solo.png). Hold hele portrættet inden for den lille ramme. Kontrollér også [visningen i en gruppe](output/dark-ui/01-party.png) og ved ændret skalering.
+
+- [ ] **5. Mørkt udseende til buffs**
+  - Giv [buffikonerne](output/dark-ui/05-buffs.png) en mørk kant i samme stil som resten af Dark UI. Bevar læsbare varigheder, antal, værktøjstip og muligheden for at folde rækken ud og ind.
+
+- [ ] **6. Venstrestil spillerens buffs**
+  - Placér første ikon ved venstre kant af rammen, og lad rækken vokse mod højre. Kontrollér placeringen, når buffs tilføjes og udløber. [Billedet viser rækken over en ramme med portrættet til højre](output/dark-ui/06-alignment.png). Identificér den viste ramme i klienten, så den rigtige række flyttes.
+
+- [ ] **7. Gør Hunter-kæledyrets statusikon tydeligere**
+  - Giv [det lille humørikon](output/dark-ui/07-pet.png) en tydeligere mørk indramning og bedre kontrast. Bevar de forskellige humørtilstande og værktøjstippet på klienter, der viser ikonet.
+
+- [ ] **8. Venstrestil gruppelederens krone**
+  - Flyt [kronen](output/dark-ui/09-leader.png) fra [placeringen over navnefeltet](output/dark-ui/01-party.png) til venstre kant over spillerammen. Kontrollér skift af gruppeleder, og hold portræt, buffs, ilvl og hastighed fri.
+
+- [ ] **9. Mørk overskrift på minimappet**
+  - Giv [bjælken med områdenavn og ur](output/dark-ui/10-minimap.png) samme mørke stil som de øvrige rammer. Kontrollér lange områdenavne, klokken, kalenderen og knapperne omkring bjælken.
+
+- [ ] **10. Ny oversigt over indstillinger i `/sqol config`**
+  - Gør [det nuværende vindue](output/dark-ui/11-settings.png) lettere at skimme med tydelige kategorier, ensartet afstand og en samlet Dark UI-sektion. Bevar hurtig adgang til Characters Summary, Move floating text og Adventure Recap.
+  - Byg videre på `OptionsPopup.lua` med `SQOL.OptionSections` fra `Options.lua` og `SQOL.SetOption` fra `SMoRGsQoL.lua`. Bevar gemte valg, hjælpetekster og tastaturvalg. Kontrollér lange oversættelser og forskellige UI-skalaer.
+
+Ved kodeændringer skal det være muligt at slå det mørke udseende fra igen. Brug `SQOL.CanUseValue()` og `SQOL.CanUseTable()` fra `Core.lua` ved beskyttede værdier. Skeln mellem Lua-test og afprøvning i Retail eller WoW Forever, også efter `/reload`.
+
+## Mørkt udseende — afprøvning i spillet afsluttet
+
+Brugeren har bekræftet, at alle 20 resterende klientprøver nedenfor er gennemført. De ti nye opgaver ovenfor følges særskilt.
 
 De mørke udseender under **Interface** og **Reputation & XP** er slået fra som standard. Brug Blizzards egne rammer uden andre addons, der erstatter dem.
 
 - [x] Brugeren har bekræftet i spillet, at den mørke spilleramme viser Zzz ved hvile og de krydsede sværd i kamp.
 - [x] Retail — brugeren har bekræftet i spillet, at den tredje bjælke sidder korrekt i den mørke spilleramme på både Shaman og Druid.
-- [ ] Kontrollér i spillet, at layoutet tilpasses efter formskift og `/reload`, og at Mage stadig kun har én ressourcebjælke. Afprøv også den ekstra bjælke i Forever, hvor den er tilgængelig.
+- [x] Kontrollér i spillet, at layoutet tilpasses efter formskift og `/reload`, og at Mage stadig kun har én ressourcebjælke. Afprøv også den ekstra bjælke i Forever, hvor den er tilgængelig.
 - [x] WoW Forever — brugeren har bekræftet udseendet af unitframes, actionbars, quest tracker og damage meter med billeder den 18. december 2026.
 - [x] WoW Forever — brugeren har den 18. december 2026 godkendt udseendet af XP- og reputation-bjælkerne med centreret tekst og farvede tal.
 - [x] Brugeren har bekræftet i spillet, at XP- og reputation-bjælkerne forbliver mørke efter `/reload`. Klienten er ikke angivet.
-- [ ] Retail — kontrollér de oprindelige fem udseender.
+- [x] Retail — kontrollér de oprindelige fem udseender.
 - [x] Brugeren har bekræftet, at castbar, taskebar, mikromenu, targetfarver og løft af skadetal virker. Klienten er ikke angivet.
 - [x] Brugeren har godkendt de dæmpede farver på spillerens og målets helbredsbjælker.
-- [x] Brugeren har bekræftet i spillet, at Target of Target nu viser den rigtige farve.
+- [x] Brugeren har bekræftet i spillet, at Target of Target viser den rigtige farve i solo. Klassefarven i grupper følges i punkt 2 ovenfor.
 - [x] Brugeren har bekræftet i spillet, at Focus og Focus Target viser de rigtige farver.
 - [x] Brugeren har bekræftet i spillet, at party frames viser de rigtige klassefarver.
 - [x] Brugeren har bekræftet i spillet, at raid frames viser de rigtige klassefarver.
 - [x] Brugeren har bekræftet i spillet, at kæledyrets ramme ser ud som ønsket.
 - [x] Brugeren har bekræftet i spillet, at bossrammer og boss-castbars ser ud som ønsket.
 - [x] Brugeren har bekræftet i spillet, at arenarammer og arena-castbars ser ud som ønsket.
-- [ ] Forever og Retail — prøv `/sqol darkarena` i en arenakamp. Kontrollér klassefarver, forberedelse, stealth, fokus ved højreklik, PvP-indikatorer, genindlæsning og uafhængig deaktivering.
-- [ ] Forever og Retail — prøv `/sqol darkcast` på arenamodstandere med og uden mørke arenarammer. Kontrollér placering, tekst og skjold ved casts, der ikke kan afbrydes.
-- [ ] Forever og Retail — prøv `/sqol darkboss` i en kamp med flere bosser. Kontrollér navne, portrætter, farver, helbred, ressourcer, castbars, raidmarkører, klik, faseskift og `/reload`.
-- [ ] Forever og Retail — kontrollér med `/sqol darkcast`, at bossers castbars er mørke både ved siden af og under rammerne. Prøv med og uden `/sqol darkboss`, og kontrollér skjoldet ved casts, der ikke kan afbrydes.
-- [ ] Forever og Retail — prøv `/sqol darkpet` ved tilkaldelse, skift og afsked med kæledyret. Kontrollér opdatering af helbred, ressource og buffs samt klik, kamp, køretøjer og `/reload`.
-- [ ] Forever og Retail — prøv `/sqol darkraid` med samlede og opdelte raidgrupper. Kontrollér rolleikoner, healing, gruppeskift, `/reload` og deaktivering uafhængigt af party frames.
-- [ ] Forever og Retail — kontrollér klik, rolleikoner, buffs, indkommende healing, gruppeskift, `/reload` og deaktivering af `/sqol darkparty` i begge gruppelayouts.
-- [ ] Kontrollér i spillet, at Target of Target skifter farve, når målet vælger en NPC. Skiftet er dækket af Lua-testen.
-- [ ] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
-- [ ] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.
-- [ ] Begge klienter — prøv `/sqol damageheight` på normale og kritiske træffere, efter `/reload` og ved deaktivering.
-- [ ] Begge klienter — kontrollér opdatering af rested XP og skift mellem XP, reputation og andre bjælker.
+- [x] Forever og Retail — prøv `/sqol darkarena` i en arenakamp. Kontrollér klassefarver, forberedelse, stealth, fokus ved højreklik, PvP-indikatorer, genindlæsning og uafhængig deaktivering.
+- [x] Forever og Retail — prøv `/sqol darkcast` på arenamodstandere med og uden mørke arenarammer. Kontrollér placering, tekst og skjold ved casts, der ikke kan afbrydes.
+- [x] Forever og Retail — prøv `/sqol darkboss` i en kamp med flere bosser. Kontrollér navne, portrætter, farver, helbred, ressourcer, castbars, raidmarkører, klik, faseskift og `/reload`.
+- [x] Forever og Retail — kontrollér med `/sqol darkcast`, at bossers castbars er mørke både ved siden af og under rammerne. Prøv med og uden `/sqol darkboss`, og kontrollér skjoldet ved casts, der ikke kan afbrydes.
+- [x] Forever og Retail — prøv `/sqol darkpet` ved tilkaldelse, skift og afsked med kæledyret. Kontrollér opdatering af helbred, ressource og buffs samt klik, kamp, køretøjer og `/reload`.
+- [x] Forever og Retail — prøv `/sqol darkraid` med samlede og opdelte raidgrupper. Kontrollér rolleikoner, healing, gruppeskift, `/reload` og deaktivering uafhængigt af party frames.
+- [x] Forever og Retail — kontrollér klik, rolleikoner, buffs, indkommende healing, gruppeskift, `/reload` og deaktivering af `/sqol darkparty` i begge gruppelayouts.
+- [x] Kontrollér i spillet, at Target of Target skifter farve, når målet vælger en NPC. Skiftet er dækket af Lua-testen.
+- [x] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
+- [x] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.
+- [x] Begge klienter — prøv `/sqol damageheight` på normale og kritiske træffere, efter `/reload` og ved deaktivering.
+- [x] Begge klienter — kontrollér opdatering af rested XP og skift mellem XP, reputation og andre bjælker.
 - [x] WoW Forever — brugeren har bekræftet, at rettelsen af kampmarkeringen, målets ressourcebjælke og portrættet på målets mål virker.
-- [ ] Retail — prøv Dark unit frames i kamp. Kontrollér, at den røde ring, skadetal og navnebaggrund er væk, at ressourcebjælken kun vises nederst på mål med ressourcer, og at den lille ramme viser portrættet.
-- [ ] WoW Forever — afprøv klik, menuer, buffs og skift af target/focus i kamp.
-- [ ] Retail — afprøv også unitframes med begrænsede kampdata, køretøjer og skift af ressource.
-- [ ] Begge klienter — kontrollér actionbars med tomme pladser, genvejstaster, cooldowns og skift af side. Placering og størrelse skal følge Edit Mode.
-- [ ] Begge klienter — kontrollér questlisten ved sammenfoldning, nye mål og aflevering samt damage meter med flere spillere, rulning og flere vinduer.
-- [ ] Begge klienter — kontrollér hvert valg efter `/reload`, og slå det fra igen. Sammenlign med referencebillederne.
+- [x] Retail — prøv Dark unit frames i kamp. Kontrollér, at den røde ring, skadetal og navnebaggrund er væk, at ressourcebjælken kun vises nederst på mål med ressourcer, og at den lille ramme viser portrættet.
+- [x] WoW Forever — afprøv klik, menuer, buffs og skift af target/focus i kamp.
+- [x] Retail — afprøv også unitframes med begrænsede kampdata, køretøjer og skift af ressource.
+- [x] Begge klienter — kontrollér actionbars med tomme pladser, genvejstaster, cooldowns og skift af side. Placering og størrelse skal følge Edit Mode.
+- [x] Begge klienter — kontrollér questlisten ved sammenfoldning, nye mål og aflevering samt damage meter med flere spillere, rulning og flere vinduer.
+- [x] Begge klienter — kontrollér hvert valg efter `/reload`, og slå det fra igen. Sammenlign med referencebillederne.
 
 ## Nye addon-funktioner — prioriteret plan
 
@@ -86,7 +130,7 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [x] **Beskyttede værdier i WoW (secret values) — 19. december 2026**
   - `fef8301` retter fejlen i WoW Forever, hvor `PlayerStats.lua` sammenlignede en beskyttet Y-værdi fra `GetPoint()`. Kun navnet med den utilgængelige placering springes over.
   - `4ceb65d` sikrer questvisning, grupperammer, Dark UI, spillerstatistik, rækkevidde og minimap. Den almindelige questtæller og Smart Quest Radar deler `SQOL.CanUseTable()` i `Core.lua`. En beskyttet tooltipkolonne forhindrer ikke længere tælleren i at vise læsbar fremdrift.
-  - Brugeren har bekræftet begge rettelser. Alle otte Lua-testfiler bestod via WSL. De 12 fejlsituationer blev efterprøvet i simulering. De særskilte klientprøver ovenfor står fortsat åbne.
+  - Brugeren har bekræftet begge rettelser. Alle otte Lua-testfiler bestod via WSL. De 12 fejlsituationer blev efterprøvet i simulering. Brugeren har efterfølgende bekræftet, at klientprøverne er gennemført.
 
 - [x] **1. Fix placering af ilvl og speed i WoW Forever**
   - `SQOL.UpdatePlayerFrameIlvlAnchor()` i `PlayerStats.lua:218` er lavet til Retail-PlayerFrame; Forever har et andet layout.
