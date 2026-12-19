@@ -4,8 +4,9 @@ local _, SQOL = ...
 local UI = SQOL.DarkUI
 if not UI then return end
 
-local skins, original = {}, {}
-local hiddenLayers = {}
+local skins, unitArt, unitLayers = {}, {}, {}
+local bossPanels, bossArt, bossLayers = {}, {}, {}
+local bossesOn = false
 local events, targets = CreateFrame("Frame"), CreateFrame("Frame")
 local enabled = false
 
@@ -29,14 +30,17 @@ end
 
 local function Build(frame, unit, small)
     local pet = unit == "pet"
+    local boss = unit:match("^boss%d+$")
+    local compact = pet or boss
     local portraitLeft = unit == "player" or small or pet
-    local height = pet and 38 or small and 29 or (unit == "focus" and 48 or 52)
-    local powerHeight = small and 0 or pet and 4 or 6
+    local height = compact and 38 or small and 29 or (unit == "focus" and 48 or 52)
+    local powerHeight = small and 0 or compact and 4 or 6
     local inset, offset = pet and 2 or 5, pet and 2 or 0
     local panel = CreateFrame("Frame", nil, frame)
     panel:EnableMouse(false)
-    panel:SetPoint("LEFT", frame, "LEFT", inset, offset)
-    panel:SetPoint("RIGHT", frame, "RIGHT", -inset, offset)
+    -- Boss buttons reserve the left edge for side casts and alternate power.
+    panel:SetPoint("LEFT", frame, "LEFT", boss and 56 or inset, offset)
+    panel:SetPoint("RIGHT", frame, "RIGHT", boss and -72 or -inset, offset)
     panel:SetHeight(height)
     local mask = UI.Mask(panel, panel, true)
     local bg = panel:CreateTexture(nil, "BACKGROUND")
@@ -58,9 +62,9 @@ local function Build(frame, unit, small)
     panel.health = Bar(panel, mask, UI.media .. "Silver")
     panel.health:SetPoint("TOPLEFT", left, 0)
     panel.health:SetPoint("BOTTOMRIGHT", -right, powerHeight)
-    local name = Label(panel.health, pet and 11 or 12)
-    if pet then
-        -- Stack the two labels so the short pet frame has room for the name.
+    local name = Label(panel.health, compact and 11 or 12)
+    if compact then
+        -- Stack the two labels to leave room for the name.
         name:SetPoint("TOPLEFT", 3, -4)
         name:SetPoint("TOPRIGHT", -3, -4)
         name:SetJustifyH("CENTER")
@@ -86,7 +90,7 @@ end
 -- Blizzard animates the status texture's alpha every frame and recolors the
 -- target name background on faction changes. Suppress their draw layers on
 -- the stock main frames only, leaving child resources and sibling auras live.
-local function HideLayer(main, texture, layer)
+local function HideLayer(main, texture, layer, original, hiddenLayers)
     if not texture or hiddenLayers[main] then return end
     if main.DisableDrawLayer and main.EnableDrawLayer then
         layer = texture.GetDrawLayer and texture:GetDrawLayer() or layer
@@ -97,7 +101,7 @@ local function HideLayer(main, texture, layer)
     end
 end
 
-local function HideStock(frame, unit, small)
+local function HideStock(frame, unit, small, original, hiddenLayers)
     local player = unit == "player"
     local content = frame.PlayerFrameContent or frame.TargetFrameContent
     local main = content and (content.PlayerFrameContentMain or content.TargetFrameContentMain)
@@ -109,10 +113,10 @@ local function HideStock(frame, unit, small)
         UI.Fade(original, main.LevelText)
         UI.Fade(original, main.Name)
         if player then
-            HideLayer(main, main.StatusTexture, "OVERLAY")
+            HideLayer(main, main.StatusTexture, "OVERLAY", original, hiddenLayers)
             UI.Fade(original, main.HitIndicator)
         else
-            HideLayer(main, main.ReputationColor, "BACKGROUND")
+            HideLayer(main, main.ReputationColor, "BACKGROUND", original, hiddenLayers)
         end
     end
     if player then
@@ -131,6 +135,14 @@ local function HideStock(frame, unit, small)
             local region = frame[key]
             if type(region) == "table" then UI.Fade(original, region) end
         end
+    end
+end
+
+local function RestoreStock(original, hiddenLayers)
+    UI.Restore(original)
+    for main, layer in pairs(hiddenLayers) do
+        main:EnableDrawLayer(layer)
+        hiddenLayers[main] = nil
     end
 end
 
@@ -249,7 +261,7 @@ end
 local function Attach(frame, unit, small)
     if not frame then return end
     skins[unit] = skins[unit] or Build(frame, unit, small)
-    HideStock(frame, unit, small)
+    HideStock(frame, unit, small, unitArt, unitLayers)
     UpdateUnit(unit)
 end
 
@@ -264,9 +276,15 @@ local function ScheduleHealthColors()
     colorQueued = true
     C_Timer.After(0, function()
         colorQueued = false
-        if not enabled then return end
-        for _, unit in ipairs(colorUnits) do
-            if skins[unit] and UnitExists(unit) then UpdateHealthColor(skins[unit], unit) end
+        if enabled then
+            for _, unit in ipairs(colorUnits) do
+                if skins[unit] and UnitExists(unit) then UpdateHealthColor(skins[unit], unit) end
+            end
+        end
+        if bossesOn then
+            for unit, panel in pairs(bossPanels) do
+                if UnitExists(unit) then UpdateHealthColor(panel, unit) end
+            end
         end
     end)
 end
@@ -333,15 +351,85 @@ function UI.styles.DarkUnitFrames(on)
         events:UnregisterAllEvents()
         targets:UnregisterAllEvents()
         for _, panel in pairs(skins) do panel:Hide() end
-        UI.Restore(original)
-        for main, layer in pairs(hiddenLayers) do
-            main:EnableDrawLayer(layer)
-            hiddenLayers[main] = nil
-        end
+        RestoreStock(unitArt, unitLayers)
         SQOL.DarkPlayerFrame = nil
     end
     enabled = on
     SQOL.UpdatePlayerFrameIlvlAnchor()
+end
+
+-- Prepare the art before combat. Blizzard owns visibility and reuses the same
+-- buttons when an encounter changes phases or introduces additional bosses.
+local bossEvents = CreateFrame("Frame")
+local function RefreshBoss(unit, panel)
+    if not bossesOn then return end
+    if BossTargetFrameContainer and BossTargetFrameContainer.isInEditMode and not UnitExists(unit) then
+        UpdateUnit("player", panel)
+    else
+        UpdateUnit(unit, panel)
+    end
+end
+
+bossEvents:SetScript("OnEvent", function(_, event)
+    if event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
+        for unit, panel in pairs(bossPanels) do RefreshBoss(unit, panel) end
+    else
+        ScheduleHealthColors()
+    end
+end)
+
+local function AttachBoss(frame, unit)
+    local panel = bossPanels[unit]
+    if not panel then
+        panel = Build(frame, unit, false)
+        bossPanels[unit] = panel
+        frame:HookScript("OnShow", function() RefreshBoss(unit, panel) end)
+        panel:SetScript("OnEvent", function(_, event)
+            if not panel:IsShown() or not UnitExists(unit) then
+                RefreshBoss(unit, panel)
+            elseif healthEvents[event] then
+                UpdateHealth(panel, unit)
+            elseif powerEvents[event] then
+                UpdatePower(panel, unit)
+            elseif colorEvents[event] then
+                ScheduleHealthColors()
+            else
+                RefreshBoss(unit, panel)
+            end
+        end)
+    end
+    -- Per-button listeners avoid the four-unit limit of RegisterUnitEvent.
+    for event in pairs(healthEvents) do panel:RegisterUnitEvent(event, unit) end
+    for event in pairs(powerEvents) do panel:RegisterUnitEvent(event, unit) end
+    for event in pairs(colorEvents) do panel:RegisterUnitEvent(event, unit) end
+    for _, event in ipairs({ "UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_PORTRAIT_UPDATE", "UNIT_TARGETABLE_CHANGED" }) do
+        panel:RegisterUnitEvent(event, unit)
+    end
+    HideStock(frame, unit, false, bossArt, bossLayers)
+    local content = frame.TargetFrameContent
+    local context = content and content.TargetFrameContentContextual
+    UI.Fade(bossArt, context and context.HighLevelTexture)
+    RefreshBoss(unit, panel)
+end
+
+function UI.styles.DarkBossFrames(on)
+    bossesOn = on
+    if not on then
+        if not next(bossPanels) then return end
+        bossEvents:UnregisterAllEvents()
+        for _, panel in pairs(bossPanels) do
+            panel:UnregisterAllEvents()
+            panel:Hide()
+        end
+        RestoreStock(bossArt, bossLayers)
+        return
+    end
+    UI.ForEachBossFrame(AttachBoss)
+    if next(bossPanels) then
+        bossEvents:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+        bossEvents:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+        bossEvents:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
+    end
 end
 
 -- The player's own pet is a separate secure button. Blizzard can reassign it

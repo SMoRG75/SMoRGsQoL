@@ -277,6 +277,127 @@ assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
 assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
+-- Boss buttons load late, then receive different units across encounter phases.
+do
+    local exists, name, level, player, powerMax = UnitExists, UnitName, UnitLevel, UnitIsPlayer, UnitPowerMax
+    local getPlate, names, buttons, bosses = C_NamePlate.GetNamePlateForUnit, {}, {}, {}
+    function UnitExists(unit)
+        if unit:match("^boss") then return names[unit] ~= nil end
+        return exists(unit)
+    end
+    function UnitName(unit) return names[unit] or name(unit) end
+    function UnitLevel(unit) return names[unit] and -1 or level(unit) end
+    function UnitIsPlayer(unit) return not names[unit] and player(unit) end
+    function UnitPowerMax(unit) return unit == "boss5" and 0 or powerMax(unit) end
+    toggle("DarkBossFrames", true)
+    toggle("DarkCastBars", true)
+    BossTargetFrameContainer = { BossTargetFrames = {} }
+    for i = 1, 5 do
+        local button, main = fixed(), widget()
+        main.HealthBarsContainer, main.ManaBar, main.Name, main.ReputationColor = widget(), widget(), widget(), widget()
+        button.TargetFrameContainer, button.spellbar, button.powerBarAlt = widget(), fixed(), fixed()
+        local bar = button.spellbar
+        bar.Border, bar.Background, bar.TextBorder = widget(), widget(), widget()
+        bar.Text, bar.CastTimeText, bar.BorderShield = widget(), widget(), widget()
+        bar:SetStatusBarTexture("boss-cast")
+        if i == 5 then bar.TextBorder:Hide() end
+        button.TargetFrameContent = { TargetFrameContentMain = main,
+            TargetFrameContentContextual = { RaidTargetIcon = widget(), HighLevelTexture = widget() } }
+        function button:HookScript(event, handler)
+            assert(event == "OnShow" and not self.onShow)
+            self.onShow = handler
+        end
+        buttons[i] = button
+        if i < 5 then BossTargetFrameContainer.BossTargetFrames[i] = button else Boss5TargetFrame = button end
+    end
+    fire("ADDON_LOADED", "Blizzard_UnitFrame")
+    for i, button in ipairs(buttons) do
+        for _, f in ipairs(frames) do
+            if f.parent == button then bosses[i] = f end
+        end
+        assert(not bosses[i].shown and button.TargetFrameContainer.alpha == 0)
+        assert(button.spellbar.alpha == .8 and button.powerBarAlt.alpha == .8)
+        local bar = button.spellbar
+        assert(bar.Border.alpha == 0 and bar.Background.alpha == 0 and bar.TextBorder.alpha == 0)
+        assert(bar.Text.flags == "OUTLINE" and bar.CastTimeText.flags == "OUTLINE")
+        assert(bar.fill.path == "boss-cast" and bar.BorderShield.alpha == .8)
+        local layers = 0
+        for _, f in ipairs(frames) do
+            if f.parent == bar then
+                assert(f.shown and f.points.TOPLEFT[1] == (i == 5 and bar or bar.TextBorder))
+                layers = layers + 1
+            end
+        end
+        assert(layers == 2, "Each boss cast needs a background and a rim")
+        assert(button.TargetFrameContent.TargetFrameContentContextual.RaidTargetIcon.alpha == .8)
+    end
+    local first, last = bosses[1], bosses[5]
+    local main = buttons[1].TargetFrameContent.TargetFrameContentMain
+    assert(main.disabled and main.HealthBarsContainer.alpha == 0 and main.ManaBar.alpha == 0)
+    assert(not targetMain.disabled and targetMain.HealthBarsContainer.alpha == .8)
+    BossTargetFrameContainer.isInEditMode = true
+    buttons[1]:onShow()
+    assert(first.shown and first.portrait.unit == "player")
+    BossTargetFrameContainer.isInEditMode = false
+    local total = #frames
+    fire("EDIT_MODE_LAYOUTS_UPDATED")
+    assert(#frames == total and not first.shown)
+    combat = true
+    names.boss1, names.boss5 = "Dragon", "Whelp"
+    fire("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+    assert(first.shown and first.name.text == "Dragon" and first.portrait.points.RIGHT)
+    assert(first.portrait.unit == "boss1" and first.power.value == 10 and first.percent.text == "42%")
+    assert(not bosses[2].shown and last.shown and last.name.text == "Whelp" and not last.power.shown)
+    checkTint(first, 1, 1, 0)
+    C_NamePlate.GetNamePlateForUnit = function(unit)
+        if unit == "boss1" then return { UnitFrame = { healthBar = colorBar } } end
+        return getPlate(unit)
+    end
+    fire("NAME_PLATE_UNIT_ADDED", "nameplate2")
+    checkTint(first, .85, .1, .2)
+    checkTint(last, 1, 1, 0)
+    last.health.value = nil
+    fire("UNIT_HEALTH", "boss5")
+    assert(last.health.value == hp)
+    names.boss1, names.boss5 = nil, "Drake"
+    fire("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+    assert(not first.shown and last.name.text == "Drake")
+    names.boss1 = "Hydra"
+    fire("UNIT_TARGETABLE_CHANGED", "boss1")
+    assert(first.shown and first.name.text == "Hydra")
+    toggle("DarkBossFrames", false)
+    assert(first.shown and main.disabled)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    buttons[1]:onShow()
+    assert(not first.shown and not last.shown and not next(first.events))
+    assert(not main.disabled and main.HealthBarsContainer.alpha == .8 and main.Name.alpha == .8)
+    assert(buttons[5].spellbar.Border.alpha == 0, "Cast bars stay dark without dark boss frames")
+    assert(buttons[1].TargetFrameContent.TargetFrameContentContextual.HighLevelTexture.alpha == .8)
+    toggle("DarkUnitFrames", true)
+    toggle("DarkBossFrames", true)
+    assert(first.shown and main.disabled and targetMain.disabled)
+    combat = true
+    toggle("DarkCastBars", false)
+    assert(buttons[1].spellbar.Border.alpha == 0)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    for _, button in ipairs(buttons) do
+        local bar = button.spellbar
+        assert(bar.Border.alpha == .8 and bar.TextBorder.alpha == .8 and bar.Background.alpha == .8)
+        assert(bar.Text.flags == "" and bar.CastTimeText.flags == "" and bar.BorderShield.alpha == .8)
+        for _, f in ipairs(frames) do
+            if f.parent == bar then assert(not f.shown) end
+        end
+    end
+    assert(first.shown and main.disabled, "Restoring cast bars must not change boss frames")
+    toggle("DarkBossFrames", false)
+    assert(not main.disabled and targetMain.disabled)
+    toggle("DarkUnitFrames", false)
+    UnitExists, UnitName, UnitLevel, UnitIsPlayer, UnitPowerMax = exists, name, level, player, powerMax
+    C_NamePlate.GetNamePlateForUnit = getPlate
+    BossTargetFrameContainer, Boss5TargetFrame = nil, nil
+end
 -- The pet button survives dismissals, summons and vehicle transitions.
 do
     local exists, name, player, powerMax = UnitExists, UnitName, UnitIsPlayer, UnitPowerMax

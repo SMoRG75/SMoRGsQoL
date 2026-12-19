@@ -203,9 +203,20 @@ function UI.styles.DarkMicroMenu(on)
     end
 end
 
+-- The frame and cast bar options share Blizzard's buttons but toggle independently.
+function UI.ForEachBossFrame(visit)
+    local buttons = BossTargetFrameContainer and BossTargetFrameContainer.BossTargetFrames
+    for i = 1, 5 do
+        local frame = (buttons and buttons[i]) or _G["Boss" .. i .. "TargetFrame"]
+        if frame and not (frame.IsForbidden and frame:IsForbidden()) then
+            visit(frame, "boss" .. i)
+        end
+    end
+end
+
 local casts, castArt = {}, {}
 local function SkinCast(bar)
-    if not bar or not bar.Border then return end
+    if not bar or (bar.IsForbidden and bar:IsForbidden()) or not bar.Border then return end
     local skin = casts[bar]
     if not skin then
         local anchor = bar.TextBorder and bar.TextBorder:IsShown() and bar.TextBorder or bar
@@ -234,6 +245,7 @@ function UI.styles.DarkCastBars(on)
     SkinCast(PlayerCastingBarFrame or CastingBarFrame)
     SkinCast(TargetFrame and TargetFrame.spellbar or TargetFrameSpellBar)
     SkinCast(FocusFrame and FocusFrame.spellbar or FocusFrameSpellBar)
+    UI.ForEachBossFrame(function(frame) SkinCast(frame.spellbar) end)
 end
 
 function UI.Apply(key)
@@ -264,6 +276,7 @@ events:SetScript("OnEvent", function(_, event, name)
         if name == "Blizzard_UnitFrame" then
             UI.Apply("DarkPartyFrames")
             UI.Apply("DarkPetFrame")
+            UI.Apply("DarkBossFrames")
         end
         if name == "Blizzard_CompactRaidFrames" then UI.Apply("DarkRaidFrames") end
         if name == "Blizzard_UIPanels_Game" or name == "Blizzard_UnitFrame" then UI.Apply("DarkCastBars") end
