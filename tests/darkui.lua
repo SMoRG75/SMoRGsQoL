@@ -24,6 +24,9 @@ local function widget()
     function w:SetText(value) self.text = value end
     function w:GetText() return self.text end
     function w:GetStringHeight() return 12 end
+    function w:GetStringWidth() return self.stringWidth or (self.text == "100%" and 31 or 54) end
+    function w:SetWidth(width) self.width = width end
+    function w:SetJustifyH(side) self.justify = side end
     function w:IsTruncated() return self.truncated end
     function w:SetFormattedText(fmt, ...) self.text = string.format(fmt, ...) end
     function w:GetFrameLevel() return 5 end
@@ -44,7 +47,7 @@ local function widget()
     function w:SetMinMaxValues(_, max) self.max = max end
     function w:SetColorTexture(r, g, b) self.path = nil; self.solid = { r, g, b } end
     for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetFrameLevel",
-        "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
+        "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
         w[key] = function() end
     end
     function w:EnableMouse(value) assert(not value) end
@@ -129,6 +132,17 @@ function AlternatePowerBar:Hide()
 end
 local context, rest = widget(), widget()
 context.AttackIcon, context.PlayerPortraitCornerIcon, context.PlayerRestLoop = widget(), widget(), rest
+local swords = context.AttackIcon
+function swords:ClearAllPoints()
+    assert(not combat, "Only move Blizzard's icon outside combat")
+    self.points = {}
+end
+function swords:GetNumPoints() return next(self.points) and 1 or 0 end
+function swords:GetPoint()
+    local key, point = next(self.points)
+    return key, point[1], point[2], point[3], point[4]
+end
+swords:SetPoint("TOPLEFT", context, "TOPLEFT", 64, -62)
 context.AttackIcon:Hide()
 rest:Hide()
 PlayerFrame.PlayerFrameContent = { PlayerFrameContentMain = playerMain, PlayerFrameContentContextual = context }
@@ -151,6 +165,21 @@ assert(not ns.DarkPlayerFrame and not next(ActionButton1.icon.masks))
 combat = false
 fire("PLAYER_REGEN_ENABLED")
 local panel = assert(ns.DarkPlayerFrame)
+local function checkSwords(visible)
+    local point = swords.points.CENTER
+    assert(point and point[1] == panel.attackSlot and point[2] == "CENTER" and not swords.points.TOPLEFT,
+        "Center the swords in the gap between the name and percentage")
+    assert((point[3] or 0) == 0 and (point[4] or 0) == 0)
+    assert(swords:IsShown() == visible)
+    local left, right = panel.name.points.LEFT, panel.percent.points.RIGHT
+    assert(left[1] == 7 and left[2] == 0 and right[1] == -8 and right[2] == 0,
+        "Keep both labels centered vertically in and out of combat")
+    local start, finish = panel.attackSlot.points.LEFT, panel.attackSlot.points.RIGHT
+    assert(start[1] == panel.name and start[2] == "LEFT" and start[3] == panel.name:GetStringWidth() and start[4] == 0)
+    assert(finish[1] == panel.percent and finish[2] == "LEFT" and finish[3] == 0 and finish[4] == 0)
+    assert(panel.name.points.RIGHT[1] == panel.percent and panel.name.points.RIGHT[3] == -24)
+end
+checkSwords(false)
 assert(not rest:IsShown(), "Do not force the resting animation outside an inn")
 -- Blizzard shows the resting animation on entry and may already show it at login.
 rest:Show()
@@ -158,6 +187,7 @@ assert(rest:GetAlpha() == .8, "Dark unit frames must leave the resting animation
 fire("PLAYER_ENTERING_WORLD", false, true)
 assert(rest:IsShown() and rest:GetAlpha() == .8 and context.alpha == .8)
 assert(not context.AttackIcon:IsShown(), "Resting must not force the combat swords on")
+checkSwords(false)
 assert(context.PlayerPortraitCornerIcon.alpha == 0 and playerMain.disabled == "OVERLAY")
 rest:Hide()
 assert(panel.name.text == "2 | Soren" and panel.percent.text == "75%" and panel.power.value == 10)
@@ -177,6 +207,14 @@ end
 -- Combat feedback and reaction changes rewrite the stock textures after login.
 combat = true
 context.AttackIcon:Show()
+checkSwords(true)
+assert(not rest:IsShown() and panel.health.points.BOTTOMRIGHT[2] == 6)
+for _, value in ipairs({ 100, 99, 9, 75 }) do
+    hp = value
+    fire("UNIT_HEALTH", "player")
+    assert(panel.percent.text == value .. "%" and panel.percent.width == 33 and panel.percent.justify == "RIGHT")
+    checkSwords(true)
+end
 target = "Boar"
 fire("PLAYER_TARGET_CHANGED")
 playerMain.StatusTexture:SetAlpha(.9)
@@ -238,6 +276,7 @@ fire("UNIT_PORTRAIT_UPDATE", "targettarget")
 assert(totPanel.portrait.unit == "targettarget")
 combat = false
 context.AttackIcon:Hide()
+checkSwords(false)
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 assert(not context.AttackIcon:IsShown() and context.AttackIcon:GetAlpha() == .8)
 target = nil
@@ -340,6 +379,21 @@ checkTint(targetPanel, 1, 1, 0)
 checkTint(totPanel, 1, 1, 1)
 local secret = {}
 ns.CanUseValue = function(value) return value ~= secret end
+do
+    panel.name.stringWidth = 80
+    fire("UNIT_NAME_UPDATE", "player")
+    checkSwords(false)
+    for _, state in ipairs({ { 135, true }, { secret, false }, { 80, secret } }) do
+        panel.name.stringWidth, panel.name.truncated = state[1], state[2]
+        fire("UNIT_NAME_UPDATE", "player")
+        local start = panel.attackSlot.points.LEFT
+        assert(start[1] == panel.name and start[2] == "RIGHT" and start[3] == 0,
+            "Use the reserved gap for long or restricted names")
+    end
+    panel.name.stringWidth, panel.name.truncated = nil, false
+    fire("UNIT_NAME_UPDATE", "player")
+    checkSwords(false)
+end
 do
     -- Keep the enemy selected while its target joins the party and changes.
     local oldClass = UnitClass
@@ -459,6 +513,8 @@ do
     fire("PLAYER_ENTERING_WORLD", false, true)
     assert(#frames == total and panel.secondary.shown and AlternatePowerBar.alpha == 0)
     combat = true
+    swords:Show()
+    checkSwords(true)
     mana = secret
     ns.CanUseValue = function(value) return value ~= secret end
     fire("UNIT_POWER_UPDATE", "player", "MANA")
@@ -476,6 +532,12 @@ do
     kind, token, mana = 8, "LUNAR_POWER", 0
     AlternatePowerBar:Show()
     assert(panel.secondary.shown and panel.secondary.value == 0 and panel.health.points.BOTTOMRIGHT[2] == 12)
+    checkSwords(true)
+    swords:Hide()
+    rest:Show()
+    checkSwords(false)
+    assert(rest:IsShown() and rest:GetAlpha() == .8)
+    rest:Hide()
     combat = false
     UnitPowerType, UnitPowerMax, UnitPower, PowerBarColor = oldKind, oldMax, oldPower, nil
 end
@@ -484,8 +546,25 @@ fire("PLAYER_ENTERING_WORLD", false, true)
 assert(targetPanel.dragon.shown and targetPanel.dragon.atlas == "silver")
 toggle("DarkUnitFrames", false)
 assert(not targetPanel.shown and TargetFrame.TargetFrameContainer.alpha == .8)
+do
+    local key, parent, relative, x, y = swords:GetPoint()
+    assert(key == "TOPLEFT" and parent == context and relative == "TOPLEFT" and x == 64 and y == -62)
+    assert(not swords.points.CENTER, "Remove the dark anchor when disabled")
+end
 classification = "normal"
+swords:Show()
+assert(panel.name.points.LEFT[2] == 0, "Ignore stock icon changes while disabled")
+-- An unreadable anchor cannot safely be restored. Leave it alone and retry on refresh.
+swords.points.TOPLEFT[4] = secret
+ns.CanUseValue = function(value) return value ~= secret end
 toggle("DarkUnitFrames", true)
+assert(swords.points.TOPLEFT[4] == secret and not swords.points.CENTER)
+ns.CanUseValue = function() return true end
+swords.points.TOPLEFT[4] = -62
+fire("EDIT_MODE_LAYOUTS_UPDATED")
+checkSwords(true)
+swords:Hide()
+checkSwords(false)
 assert(targetPanel.shown and not targetPanel.dragon.shown)
 toggle("DarkUnitFrames", false)
 assert(AlternatePowerBar.alpha == .8 and AlternatePowerBar.shown)

@@ -89,8 +89,21 @@ local function Build(frame, unit, small)
         else
             local percent = Label(panel.health, 12)
             percent:SetPoint("RIGHT", -8, 0)
-            name:SetPoint("RIGHT", percent, "LEFT", -5, 0)
+            name:SetPoint("RIGHT", percent, "LEFT", unit == "player" and -24 or -5, 0)
             panel.percent = percent
+            if unit == "player" then
+                -- Keep the gap stable as the health percentage changes digit count.
+                percent:SetText("100%")
+                local width = percent:GetStringWidth()
+                if SQOL.CanUseValue(width) and type(width) == "number" and width > 0 then
+                    percent:SetWidth(math.ceil(width) + 2)
+                    percent:SetJustifyH("RIGHT")
+                end
+                -- A texture without artwork defines the gap between the two labels.
+                panel.attackSlot = panel.health:CreateTexture()
+                panel.attackSlot:SetPoint("RIGHT", percent, "LEFT", 0, 0)
+                panel.attackSlot:SetHeight(1)
+            end
         end
     end
     panel.name = name
@@ -192,6 +205,47 @@ end
 local function IsShown(frame)
     local shown = frame:IsShown()
     return SQOL.CanUseValue(shown) and shown
+end
+
+local function UpdateAttackSlot(panel)
+    -- Center the swords in the unused space. Long or restricted names still
+    -- leave a dedicated 24-unit gap before the percentage.
+    local name = panel.name
+    local width, truncated = name:GetStringWidth(), name:IsTruncated()
+    if SQOL.CanUseValue(width) and type(width) == "number" and SQOL.CanUseValue(truncated) and not truncated then
+        panel.attackSlot:SetPoint("LEFT", name, "LEFT", width, 0)
+    else
+        panel.attackSlot:SetPoint("LEFT", name, "RIGHT", 0, 0)
+    end
+end
+
+local function RestoreAttackIcon(panel)
+    if not panel or not panel.attackPoint then return end
+    panel.attackIcon:ClearAllPoints()
+    panel.attackIcon:SetPoint(unpack(panel.attackPoint, 1, 5))
+    panel.attackPoint, panel.attackIcon = nil, nil
+end
+
+local function AttachAttackIcon(panel, frame)
+    local content = frame.PlayerFrameContent
+    local context = content and content.PlayerFrameContentContextual
+    local icon = context and context.AttackIcon
+    if panel.attackIcon ~= icon then RestoreAttackIcon(panel) end
+    if not icon then return end
+
+    -- Save Blizzard's single anchor once, before any Edit Mode refresh.
+    if not panel.attackPoint then
+        local count = icon:GetNumPoints()
+        if not SQOL.CanUseValue(count) or count ~= 1 then return end
+        local point = { icon:GetPoint(1) }
+        for i = 1, 5 do
+            if not SQOL.CanUseValue(point[i]) then return end
+        end
+        if not point[1] then return end
+        panel.attackPoint, panel.attackIcon = point, icon
+    end
+    icon:ClearAllPoints()
+    icon:SetPoint("CENTER", panel.attackSlot, "CENTER", 0, 0)
 end
 
 local function UpdateSecondary(panel)
@@ -376,6 +430,7 @@ local function UpdateUnit(unit, panel)
     end
     UpdateHealth(panel, unit)
     UpdatePower(panel, unit)
+    if panel.attackSlot then UpdateAttackSlot(panel) end
     UpdateHealthColor(panel, unit)
     panel:Show()
 end
@@ -383,7 +438,10 @@ end
 local function Attach(frame, unit, small)
     if not frame then return end
     skins[unit] = skins[unit] or Build(frame, unit, small)
-    if unit == "player" then AttachSecondary(skins[unit], frame) end
+    if unit == "player" then
+        AttachSecondary(skins[unit], frame)
+        AttachAttackIcon(skins[unit], frame)
+    end
     HideStock(frame, unit, small, unitArt, unitLayers)
     UpdateUnit(unit)
 end
@@ -477,6 +535,7 @@ function UI.styles.DarkUnitFrames(on)
         events:UnregisterAllEvents()
         targets:UnregisterAllEvents()
         for _, panel in pairs(skins) do panel:Hide() end
+        RestoreAttackIcon(skins.player)
         RestoreStock(unitArt, unitLayers)
         SQOL.DarkPlayerFrame = nil
     end
