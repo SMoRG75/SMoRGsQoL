@@ -152,6 +152,45 @@ function UI.styles.DarkActionBars(enabled)
     end
 end
 
+-- Blizzard reuses the same buttons when buffs change or the row collapses.
+-- Only the icon is square. The rest of the button holds the duration.
+local buffs = {}
+local function SkinBuff(button)
+    if not SQOL.CanUseTable(button) or (button.IsForbidden and button:IsForbidden()) then return end
+    local icon = button.Icon
+    if not SQOL.CanUseTable(icon) or not icon.AddMaskTexture then return end
+    local skin = buffs[icon]
+    if not skin then
+        -- Keep the rim below the stack count and crop its outer shadow so
+        -- it stays inside the icon even when the duration is beside it.
+        local rim = button:CreateTexture(nil, "ARTWORK")
+        rim:SetTexture(UI.media .. "Rim")
+        rim:SetTexCoord(4/64, 60/64, 4/64, 60/64)
+        rim:SetAllPoints(icon)
+        skin = { rim = rim, mask = UI.Mask(button, icon) }
+        buffs[icon] = skin
+    end
+    if not skin.applied then
+        icon:AddMaskTexture(skin.mask)
+        skin.rim:Show()
+        skin.applied = true
+    end
+end
+
+function UI.styles.DarkBuffs(on)
+    if not on then
+        for icon, skin in pairs(buffs) do
+            if skin.applied then icon:RemoveMaskTexture(skin.mask) end
+            skin.rim:Hide()
+            skin.applied = nil
+        end
+        return
+    end
+    if not SQOL.CanUseTable(BuffFrame) or not SQOL.CanUseTable(BuffFrame.auraFrames) then return end
+    for _, button in ipairs(BuffFrame.auraFrames) do SkinBuff(button) end
+    SkinBuff(BuffFrame.ConsolidatedBuffs)
+end
+
 local bags, bagArt, menu, menuArt = {}, {}, {}, {}
 local bagNames = { "MainMenuBarBackpackButton", "KeyRingButton", "CharacterReagentBag0Slot",
     "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" }
@@ -307,6 +346,7 @@ events:SetScript("OnEvent", function(_, event, name)
         if name == "Blizzard_ObjectiveTracker" then UI.Apply("DarkQuestTracker") end
         if name == "Blizzard_StatusTrackingBar" then UI.Apply("DarkProgressBars") end
         if name == "Blizzard_MicroMenu" then UI.Apply("DarkMicroMenu") end
+        if name == "Blizzard_BuffFrame" then UI.Apply("DarkBuffs") end
         if name == "Blizzard_MainMenuBarBagButtons" then UI.Apply("DarkBagBar") end
         if name == "Blizzard_UnitFrame" then
             UI.Apply("DarkPartyFrames")

@@ -569,6 +569,7 @@ local SQOL_COMMANDS = {
     { names = { "darkparty" }, key = "DarkPartyFrames" },
     { names = { "darkraid" }, key = "DarkRaidFrames" },
     { names = { "darkbars" }, key = "DarkActionBars" },
+    { names = { "darkbuffs" }, key = "DarkBuffs" },
     { names = { "darkcast" }, key = "DarkCastBars" },
     { names = { "darkbags" }, key = "DarkBagBar" },
     { names = { "darkmicro" }, key = "DarkMicroMenu" },

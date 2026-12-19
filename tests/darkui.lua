@@ -1095,6 +1095,76 @@ toggle("DarkBagBar", false)
 ns.IsForever = false
 toggle("DarkMicroMenu", false)
 assert(micro.Background.alpha == .8 and MicroMenu.BackgroundArt.alpha == .8)
+do
+    local function buff()
+        local button = fixed()
+        button.parent = BuffFrame
+        button:SetSize(30, 40)
+        button.Icon, button.Duration, button.Count = fixed(), fixed(), fixed()
+        button.Icon.parent = button
+        button.Icon:SetSize(30, 30)
+        button.Duration:SetText("45 m")
+        button.Count:SetText("12")
+        function button:CreateTexture(_, layer)
+            assert(not self.rim and layer == "ARTWORK", "One rim below the stack count")
+            self.rim = widget()
+            self.rim.parent = self
+            return self.rim
+        end
+        return button
+    end
+    toggle("DarkBuffs", true)
+    BuffFrame = fixed()
+    local first, second, arrow = buff(), buff(), fixed()
+    local forbidden = buff()
+    function forbidden:IsForbidden() return true end
+    local tooltip = function() return "original tooltip" end
+    first:SetScript("OnEnter", tooltip)
+    arrow:SetScript("OnClick", function()
+        if second:IsShown() then second:Hide() else second:Show() end
+    end)
+    arrow.handler()
+    BuffFrame.CollapseAndExpandButton = arrow
+    BuffFrame.ConsolidatedBuffs = buff()
+    DebuffFrame = { auraFrames = { buff() } }
+    ns.CanUseValue = function(value) return value ~= secret end
+    BuffFrame.auraFrames = secret
+    fire("ADDON_LOADED", "Blizzard_BuffFrame")
+    BuffFrame.auraFrames = { first, second, forbidden, secret, { Icon = secret } }
+    fire("ADDON_LOADED", "Blizzard_BuffFrame")
+    ns.CanUseValue = function() return true end
+    assert(not forbidden.rim and not DebuffFrame.auraFrames[1].rim)
+    assert(not second:IsShown() and second.rim:IsShown() and BuffFrame.ConsolidatedBuffs.rim)
+    arrow.handler()
+    assert(second:IsShown() and second.rim.parent == second)
+    local mask = assert(next(first.Icon.masks))
+    assert(mask.anchor == first.Icon and first.rim.path == ns.DarkUI.media .. "Rim")
+    for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+        BuffFrame:SetScale(scale)
+        for _, vertical in ipairs({ false, true }) do
+            first:SetSize(vertical and 60 or 30, vertical and 30 or 40)
+            fire("EDIT_MODE_LAYOUTS_UPDATED")
+            assert(first.rim.anchor == first.Icon and first.rim:GetEffectiveScale() == scale)
+            assert(mask:GetEffectiveScale() == scale and first.Icon.masks[mask])
+            assert(first.Duration.text == "45 m" and first.Count.text == "12")
+            assert(first.Duration.shown and first.Count.shown and first.handler == tooltip)
+        end
+    end
+    second.Icon:SetTexture("another-buff")
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(second.Icon.path == "another-buff" and second.rim.anchor == second.Icon)
+    combat = true
+    toggle("DarkBuffs", false)
+    assert(first.rim:IsShown())
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(not first.rim:IsShown() and not next(first.Icon.masks))
+    assert(not second.rim:IsShown() and not BuffFrame.ConsolidatedBuffs.rim:IsShown())
+    toggle("DarkBuffs", true)
+    assert(first.rim:IsShown() and first.Icon.masks[mask])
+    toggle("DarkBuffs", false)
+    BuffFrame, DebuffFrame = nil, nil
+end
 toggle("DarkQuestTracker", true)
 ObjectiveTrackerFrame = fixed()
 ObjectiveTrackerFrame.NineSlice = widget()

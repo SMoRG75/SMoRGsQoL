@@ -169,7 +169,7 @@ sqol.ForEachOption(function(_, option) available[option.key] = true end)
 for _, key in ipairs({ 'AutoTrack', 'SmartQuestRadar', 'ShowNameplateObjectives',
     'ColorStatusBarProgress', 'ShowLFGProposalTimer', 'ShowTooltipTarget', 'ColorUnitTooltips', 'HideDoneAchievements',
     'ShowRangeIndicator', 'DarkUnitFrames', 'DarkPetFrame', 'DarkBossFrames', 'DarkArenaFrames', 'DarkPartyFrames', 'DarkRaidFrames', 'DarkActionBars', 'DarkQuestTracker', 'DarkDamageMeter',
-    'DarkProgressBars', 'DarkCastBars', 'DarkBagBar', 'DarkMicroMenu', 'RaiseDamageNumbers' }) do
+    'DarkProgressBars', 'DarkBuffs', 'DarkCastBars', 'DarkBagBar', 'DarkMicroMenu', 'RaiseDamageNumbers' }) do
     assert(not available[key], key .. ' must be hidden in Classic Era')
 end
 -- Options turned on before they were hidden are switched off at login.

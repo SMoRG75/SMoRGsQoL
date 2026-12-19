@@ -185,7 +185,7 @@ assert(not sqol.DB.ShowTooltipTarget)
 assert(not sqol.DB.SmartQuestRadar, 'Radar defaults off and both slash commands toggle it')
 assert(not sqol.DB.DarkUnitFrames and not sqol.DB.DarkPetFrame and not sqol.DB.DarkBossFrames
     and not sqol.DB.DarkArenaFrames and not sqol.DB.DarkPartyFrames and not sqol.DB.DarkRaidFrames and not sqol.DB.DarkActionBars
-    and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter and not sqol.DB.DarkProgressBars)
+    and not sqol.DB.DarkBuffs and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter and not sqol.DB.DarkProgressBars)
 assert(sqol.iLvlHolder and not sqol.iLvlHolder:IsShown())
 
 -- A saved preference must survive login before Blizzard creates the bars.
@@ -1351,6 +1351,8 @@ SlashCmdList.SQOL('damagefont')
 SlashCmdList.SQOL('cursor')
 assert(sqol.DB.ColorProgress and not UIErrorsFrame.events.UI_INFO_MESSAGE)
 assert(DAMAGE_TEXT_FONT:find('trashhand', 1, true) and sqol.CursorShakeFrame.scripts.OnUpdate)
+SlashCmdList.SQOL('darkbuffs')
+assert(sqol.DB.DarkBuffs and not sqol.DB.DarkActionBars and not sqol.DB.DarkUnitFrames)
 SlashCmdList.SQOL('darkbars')
 SlashCmdList.SQOL('darkquests')
 SlashCmdList.SQOL('darkmeter')
@@ -1397,7 +1399,7 @@ assert(not sqol.DB.DarkPetFrame and not sqol.DB.DarkBossFrames and not sqol.DB.D
     and not sqol.DB.DarkPartyFrames and not sqol.DB.DarkRaidFrames)
 assert(tonumber(heights.WorldTextScreenY_v2) == .015 and tonumber(heights.WorldTextCritScreenY_v2) == .03)
 C_CVar = nil
-assert(not sqol.DB.DarkActionBars and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter)
+assert(not sqol.DB.DarkBuffs and not sqol.DB.DarkActionBars and not sqol.DB.DarkQuestTracker and not sqol.DB.DarkDamageMeter)
 assert(not sqol.DB.ColorProgress and UIErrorsFrame.events.UI_INFO_MESSAGE, 'Reset restores Blizzard info messages')
 assert(DAMAGE_TEXT_FONT == 'Fonts\\FRIZQT__.TTF', 'Reset restores the damage font')
 assert(not sqol.CursorShakeFrame.scripts.OnUpdate, 'Reset stops cursor shake detection')

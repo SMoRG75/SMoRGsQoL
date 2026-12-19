@@ -29,8 +29,10 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] `tests/darkui.lua` simulerer portræt og klassefarve solo og i gruppe ved 75, 100, 140 og 200 % skalering samt genindlæsning og gendannelse ved deaktivering.
   - [x] Brugeren har bekræftet i spillet, at rettelsen virker. Klient, gruppestatus og skalering er ikke angivet særskilt.
 
-- [ ] **5. Mørkt udseende til buffs**
-  - Giv [buffikonerne](output/dark-ui/05-buffs.png) en mørk kant i samme stil som resten af Dark UI. Bevar læsbare varigheder, antal, værktøjstip og muligheden for at folde rækken ud og ind.
+- [x] **5. Mørkt udseende til buffs**
+  - [x] `/sqol darkbuffs` eller **Interface → Dark buff borders** giver [buffikonerne](output/dark-ui/05-buffs.png) en mørk, afrundet kant. Valget er slået fra som standard. Kanten følger ikonet uden at flytte rækken eller ændre Blizzards tekster, værktøjstip og pil.
+  - [x] `tests/darkui.lua` simulerer vandret og lodret layout ved 75, 100, 140 og 200 % skalering, sammenfoldning og udvidelse, genbrug af knapper, genindlæsning og deaktivering efter kamp.
+  - [x] Brugeren har bekræftet i spillet, at de mørke kanter virker. De enkelte skaleringer, værktøjstip, pilen, `/reload` og deaktivering er ikke bekræftet særskilt for begge klienter.
 
 - [ ] **6. Venstrestil spillerens buffs**
   - Placér første ikon ved venstre kant af rammen, og lad rækken vokse mod højre. Kontrollér placeringen, når buffs tilføjes og udløber. [Billedet viser rækken over en ramme med portrættet til højre](output/dark-ui/06-alignment.png). Identificér den viste ramme i klienten, så den rigtige række flyttes.

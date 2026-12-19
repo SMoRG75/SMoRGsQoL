@@ -42,7 +42,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
 
 **Interface**
-- **Dark UI** — thirteen independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
+- **Dark UI** — fourteen independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
   - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
   - `/sqol darkunits` — square player and target portraits, level, name, health percentage and a thin resource bar. Blizzard's dragon frames the target portrait for elite, rare and rare elite enemies. Player, target, target-of-target, focus and focus-target health bars use class colors for players and nameplate colors for NPCs. NPCs without a readable nameplate use their selection color. These colors are dimmed to 70% of their original RGB values. Unavailable colors fall back to silver. Target-of-target and focus-target frames show a compact portrait, name and health bar.
     When Blizzard shows a second resource such as mana below Maelstrom or Astral Power, the player frame stacks both resource bars beneath health without changing the frame size.
@@ -52,6 +52,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
   - `/sqol darkraid` — dark raid frames with the same 70% class colors as party frames, in both combined and separate raid groups. Keeps the Edit Mode layout and Blizzard's healing and role indicators. Party frames, pets and tank targets are unaffected.
   - `/sqol darkarena` — dark arena opponent frames with the same 70% class colors as party and raid frames. Pre-match and stealth frames shade Blizzard's own colors. Keeps PvP indicators, cast bars, pet frames, right-click focus and Edit Mode placement intact.
   - `/sqol darkbars` — rounded action buttons, dark empty slots and outlined key bindings. Edit Mode still controls bar placement, rows, spacing and visibility.
+  - `/sqol darkbuffs` — dark, rounded borders on your buff icons. The borders follow the icon size in Edit Mode. Blizzard still controls durations, stack counts, tooltips and the arrow that expands or collapses the row.
   - `/sqol darkcast` — dark cast bars for player, target, focus, all five bosses and arena opponents. Keeps the original spell fill, timer, interrupt shield and Edit Mode placement. Works independently of `/sqol darkboss` and `/sqol darkarena`.
   - `/sqol darkbags` — dark, rounded bag slots. Keeps the backpack counter and bag icons.
   - `/sqol darkmicro` — dark micro menu buttons with the original icons and notifications.
