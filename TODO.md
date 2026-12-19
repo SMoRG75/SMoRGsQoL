@@ -52,8 +52,10 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] `tests/darkui.lua` og `tests/smoke.lua` simulerer lederskift i kamp, guideikon, Edit Mode ved 75, 100, 140 og 200 %, genindlæsning, beskyttede værdier, gendannelse efter kamp og højrestilling af ilvl og hastighed.
   - [x] Brugeren har bekræftet i spillet, at kronens placering virker. Klient, lederskift, skalering, `/reload` og deaktivering er ikke bekræftet særskilt.
 
-- [ ] **9. Mørk overskrift på minimappet**
-  - Giv [bjælken med områdenavn og ur](output/dark-ui/10-minimap.png) samme mørke stil som de øvrige rammer. Kontrollér lange områdenavne, klokken, kalenderen og knapperne omkring bjælken.
+- [x] **9. Mørk overskrift på minimappet**
+  - [x] `/sqol darkminimap` eller **Interface → Dark minimap header** giver [bjælken med områdenavn og ur](output/dark-ui/10-minimap.png) en mørk, afrundet baggrund. Valget er slået fra som standard og er uafhængigt af **Square minimap**. I Forever får lange områdenavne lidt mindre plads for at holde afstand til uret.
+  - [x] Lua-testene simulerer begge klienters layout, zoneskift, lange navne, sen indlæsning af uret, knapper, værktøjstip, Edit Mode ved 75, 100, 140 og 200 %, genindlæsning og gendannelse efter kamp.
+  - [x] Brugeren har bekræftet i spillet, at den mørke overskrift på minimappet virker. Klient og de enkelte testscenarier er ikke angivet særskilt.
 
 - [ ] **10. Ny oversigt over indstillinger i `/sqol config`**
   - Gør [det nuværende vindue](output/dark-ui/11-settings.png) lettere at skimme med tydelige kategorier, ensartet afstand og en samlet Dark UI-sektion. Bevar hurtig adgang til Characters Summary, Move floating text og Adventure Recap.

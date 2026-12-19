@@ -42,7 +42,8 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 - 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
 
 **Interface**
-- **Dark UI** — fourteen independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
+- **Dark UI** — fifteen independent options for Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends. In `/sqol config`, the XP and reputation bars are under **Reputation & XP** and the other options are under **Interface**.
+  - `/sqol darkminimap` — a dark, rounded background behind the zone name and clock on both round and square minimaps. Blizzard controls zone colors, tooltips, the calendar, tracking and Edit Mode placement.
   - `/sqol darkxp` (alias `/sqol darkrep`) — dark rounded XP and reputation bars without dividers. Keeps the original fill colors, rested XP and Edit Mode placement. **Color XP/reputation numbers** controls the text independently.
   - `/sqol darkunits` — square player and target portraits, level, name, health percentage and a thin resource bar. Blizzard's dragon frames the target portrait for elite, rare and rare elite enemies. Player, target, target-of-target, focus and focus-target health bars use class colors for players and nameplate colors for NPCs. NPCs without a readable nameplate use their selection color. These colors are dimmed to 70% of their original RGB values. Unavailable colors fall back to silver. Target-of-target and focus-target frames show a compact portrait, name and health bar.
     The group leader crown or guide icon sits above the player frame's left edge, opposite item level and movement speed.

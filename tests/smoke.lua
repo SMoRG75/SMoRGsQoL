@@ -213,6 +213,10 @@ SlashCmdList.SQOL('sqm')
 assert(not sqol.DB.SquareMinimap and Minimap.mask == 'Interface\\Masks\\CircleMaskScalable')
 assert(MinimapCompassTexture.alpha == 1 and GetMinimapShape == nil and minimapButton.shape == 'ROUND')
 assert(minimapButton.repositioned == 2, 'Buttons move to the new edge each time')
+assert(sqol.DB.DarkMinimapHeader == false and sqol.GetOption('DarkMinimapHeader').isAvailable())
+SlashCmdList.SQOL('darkminimap')
+assert(sqol.DB.DarkMinimapHeader and not sqol.DB.SquareMinimap and not sqol.DB.ShowMinimapButton)
+assert(GetMinimapShape == nil and minimapButton.repositioned == 2)
 
 -- The square shape is set at our ADDON_LOADED, so addons loading after us
 -- that place their own button then (WhisperMessenger) see it.
@@ -224,6 +228,9 @@ sqol.SquareMinimap_Apply() -- what PLAYER_LOGIN does
 assert(Minimap.mask == 'Interface\\Buttons\\WHITE8X8' and GetMinimapShape() == 'SQUARE')
 SlashCmdList.SQOL('sqm')
 assert(not sqol.DB.SquareMinimap and GetMinimapShape == nil, 'Turning it off restores the shape')
+assert(sqol.DB.DarkMinimapHeader, 'The map shape and header toggle independently')
+SlashCmdList.SQOL('darkminimap')
+assert(not sqol.DB.DarkMinimapHeader)
 
 -- WoW Forever: the nameless day/night indicator in MinimapCluster.MinimapContainer
 -- moves to the top right corner and back; the calendar (GameTimeFrame) stays.
@@ -1342,6 +1349,8 @@ SlashCmdList.SQOL('repfocus status')
 SlashCmdList.SQOL('config')
 SlashCmdList.SQOL('rm')
 assert(sqol.DB.RepMemory and popupControls.RepMemory.checked, 'Memory checkbox follows slash command')
+SlashCmdList.SQOL('darkminimap')
+assert(sqol.DB.DarkMinimapHeader and popupControls.DarkMinimapHeader.checked)
 SlashCmdList.SQOL('config')
 SlashCmdList.SQOL('rep')
 memoryWatched = { factionID = 72, name = 'Stormwind', currentStanding = 800 }
@@ -1402,6 +1411,7 @@ blockCrit = false
 SlashCmdList.SQOL('damageheight')
 assert(sqol.DB.DarkActionBars and sqol.DB.DarkQuestTracker and sqol.DB.DarkDamageMeter)
 SlashCmdList.SQOL('reset')
+assert(not sqol.DB.DarkMinimapHeader)
 assert(not sqol.DB.DarkCastBars and not sqol.DB.DarkBagBar and not sqol.DB.DarkMicroMenu)
 assert(not sqol.DB.DarkPetFrame and not sqol.DB.DarkBossFrames and not sqol.DB.DarkArenaFrames
     and not sqol.DB.DarkPartyFrames and not sqol.DB.DarkRaidFrames)

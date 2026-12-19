@@ -126,6 +126,95 @@ local function fixed()
     object.SetPoint = function() error("Edit Mode anchors must not change") end
     return object
 end
+-- Model Blizzard's two minimap headers. The clock loads separately and
+-- the original zone label supplies both the text and its clipping bounds.
+for _, forever in ipairs({ false, true }) do
+    ns.IsForever = forever
+    local header, label, art = fixed(), fixed(), fixed()
+    local originalWidth = forever and 110 or 130
+    header:SetSize(forever and 152 or 175, forever and 23 or 12)
+    label:SetSize(originalWidth, 12)
+    function header:GetWidth() return self.width end
+    label.GetWidth = header.GetWidth
+    MinimapCluster, MinimapZoneText = fixed(), label
+    MinimapCluster.ZoneTextButton, header.parent = header, MinimapCluster
+    label.parent = header
+    if forever then
+        header.StateTexture, header.AddTexture = art, fixed()
+        header.AddTexture:SetAtlas("ui-hud-minimap-header-button", true)
+    else
+        header.BorderTop = art
+        art:SetSize(175, 16)
+    end
+    local tracking = fixed()
+    MinimapCluster.Tracking, GameTimeFrame, AddonCompartmentFrame = { Button = tracking }, fixed(), fixed()
+    local function click(self) return self end
+    local function tooltip(self) return self.tip end
+    for _, button in ipairs({ header, tracking, GameTimeFrame, AddonCompartmentFrame }) do
+        button.OnClick, button.OnEnter, button.tip = click, tooltip, "Blizzard"
+    end
+    local before, canUse = #frames, ns.CanUseValue
+    ns.CanUseValue = function(value) return value ~= art end
+    toggle("DarkMinimapHeader", true)
+    assert(#frames == before and art.alpha == .8, "Skip inaccessible artwork")
+    ns.CanUseValue = canUse
+    fire("ADDON_LOADED", "Blizzard_Minimap")
+    local panel = frames[before + 1]
+    assert(panel.parent == header and art.alpha == 0 and panel:IsShown())
+    local anchor = forever and header or art
+    local left, right = panel.points.TOPLEFT, panel.points.BOTTOMRIGHT
+    assert(left[1] == anchor and right[1] == anchor and panel:GetNumPoints() == 2)
+    TimeManagerClockButton, TimeManagerClockTicker = fixed(), fixed()
+    TimeManagerClockButton.OnClick, TimeManagerClockButton.OnEnter = click, tooltip
+    TimeManagerClockButton.tip = "Time"
+    fire("ADDON_LOADED", "Blizzard_TimeManager")
+    for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+        MinimapCluster:SetScale(scale)
+        fire("EDIT_MODE_LAYOUTS_UPDATED")
+        assert(panel:GetEffectiveScale() == scale)
+        local clockCenter = header.width - (forever and 20 or 21)
+        local calendarLeft = header.width + (forever and -4 or 1)
+        assert(left[3] >= 0 and header.width + right[3] <= calendarLeft)
+        assert(anchor.height + left[4] - right[4] >= label.height)
+        for _, name in ipairs({ "The Hall of Thanes", "A very long subzone name that cannot fit beside the clock", "Dalaran" }) do
+            label:SetText(name)
+            label:SetTextColor(.1, 1, .1)
+            header.tip = name
+            TimeManagerClockTicker:SetText("23:59")
+            fire("ZONE_CHANGED")
+            local textEnd = (forever and 8 or 4) + math.min(#name * 6, label.width)
+            assert((clockCenter - 16 - textEnd) * scale >= 2, "Leave space for a five-character clock")
+            assert(label:GetText() == name and label.g == 1 and header:OnEnter() == name)
+            assert(TimeManagerClockTicker:GetText() == "23:59" and TimeManagerClockButton:OnEnter() == "Time")
+        end
+    end
+    for _, button in ipairs({ header, tracking, GameTimeFrame, AddonCompartmentFrame, TimeManagerClockButton }) do
+        assert(button:OnClick() == button and button:OnEnter() == button.tip and button:IsShown())
+    end
+    if forever then
+        header.AddTexture:SetAlpha(.2)
+        art:SetAtlas("ui-hud-minimap-header-button", true)
+        assert(header.AddTexture.path == ns.DarkUI.media .. "Panel" and art.alpha == 0)
+    end
+    art:SetAlpha(1)
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(art.alpha == 0 and #frames == before + 1, "Reuse the panel after refresh")
+    combat = true
+    toggle("DarkMinimapHeader", false)
+    assert(art.alpha == 0 and panel:IsShown())
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    assert(art.alpha == .8 and not panel:IsShown() and label.width == originalWidth)
+    if forever then
+        assert(header.AddTexture:GetAtlas() == "ui-hud-minimap-header-button" and header.AddTexture.alpha == .2)
+    end
+    ns.DB.DarkMinimapHeader = true
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(panel:IsShown() and art.alpha == 0 and #frames == before + 1)
+    toggle("DarkMinimapHeader", false)
+    MinimapCluster, MinimapZoneText, TimeManagerClockButton, TimeManagerClockTicker = nil, nil, nil, nil
+    GameTimeFrame, AddonCompartmentFrame, ns.IsForever = nil, nil, false
+end
 PlayerFrame, TargetFrame, FocusFrame = fixed(), fixed(), fixed()
 PlayerFrame.PlayerFrameContainer = widget()
 local playerMain, targetMain = widget(), widget()

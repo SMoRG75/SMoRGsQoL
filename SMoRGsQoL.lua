@@ -562,6 +562,7 @@ local SQOL_COMMANDS = {
       run = function() SQOL.OptionsPopup_Toggle() end },
     { names = { "minimap", "mm" }, key = "ShowMinimapButton" },
     { names = { "squareminimap", "sqm" }, key = "SquareMinimap" },
+    { names = { "darkminimap" }, key = "DarkMinimapHeader" },
     { names = { "darkunits" }, key = "DarkUnitFrames" },
     { names = { "darkpet" }, key = "DarkPetFrame" },
     { names = { "darkboss" }, key = "DarkBossFrames" },

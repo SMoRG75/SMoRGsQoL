@@ -127,6 +127,7 @@ SQOL.defaults = {
 
     -- Square minimap with a thin black border (Retail and WoW Forever).
     SquareMinimap = false,
+    DarkMinimapHeader = false,
 
     DarkUnitFrames = false,
     DarkPetFrame = false,

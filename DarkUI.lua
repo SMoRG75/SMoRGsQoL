@@ -80,6 +80,69 @@ function UI.Mask(parent, anchor, wide)
     return mask
 end
 
+-- Keep the header on Blizzard's button so Edit Mode, zone colors, clock
+-- updates and hit areas work even when the map itself scales separately.
+local headerArt, headerPanel, headerButton = {}
+local zoneLabel, zoneWidth, hover, hoverAtlas
+
+local function RestoreMinimapHeader()
+    if headerPanel then headerPanel:Hide() end
+    UI.Restore(headerArt)
+    if zoneLabel then zoneLabel:SetWidth(zoneWidth) end
+    if hover then hover:SetAtlas(hoverAtlas, true) end
+    zoneLabel, zoneWidth, hover, hoverAtlas = nil, nil, nil, nil
+end
+
+function UI.styles.DarkMinimapHeader(on)
+    if not on then return RestoreMinimapHeader() end
+    if not SQOL.CanUseTable(MinimapCluster) then return end
+    local button = MinimapCluster.ZoneTextButton
+    if not SQOL.CanUseTable(button) or (button.IsForbidden and button:IsForbidden()) then return end
+    local border = button.BorderTop
+    if not SQOL.CanUseValue(border) then return end
+    if not border then border = MinimapCluster.BorderTop end
+    if not SQOL.CanUseValue(border) then return end
+    local art = border or button.StateTexture
+    if not SQOL.CanUseTable(art) or (art.IsForbidden and art:IsForbidden())
+        or not art.GetAlpha or not SQOL.CanUseValue(art:GetAlpha()) then return end
+    if headerButton ~= button then
+        RestoreMinimapHeader()
+        headerButton = button
+        local anchor = border or button
+        headerPanel = UI.Panel(button, anchor, false, 1, true)
+        -- Forever's button includes the transparent margins beside tracking
+        -- and the calendar. Retail's separate border is only 16 units high.
+        local inset, pad = border and 0 or 4, border and 2 or 0
+        headerPanel:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, pad)
+        headerPanel:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, -pad)
+    end
+    UI.Fade(headerArt, art)
+    headerPanel:Show()
+    if border then return end
+
+    -- Forever changes the additive layer's alpha on hover and mouse-down.
+    -- Leave those transitions intact without bringing the gold trim back.
+    local add = button.AddTexture
+    if not hover and SQOL.CanUseTable(add) then
+        local atlas = add:GetAtlas()
+        if SQOL.CanUseValue(atlas) and type(atlas) == "string" then
+            hover, hoverAtlas = add, atlas
+            add:SetTexture(UI.media .. "Panel")
+        end
+    end
+    -- The label starts 8 units in. Reserve 44 for the clock and its inset,
+    -- including when Blizzard_TimeManager loads after the minimap.
+    if not zoneLabel and SQOL.CanUseTable(MinimapZoneText) then
+        local width, current = button:GetWidth(), MinimapZoneText:GetWidth()
+        if SQOL.CanUseValue(width) and type(width) == "number"
+            and SQOL.CanUseValue(current) and type(current) == "number"
+            and width > 52 and current > width - 52 then
+            zoneLabel, zoneWidth = MinimapZoneText, current
+            zoneLabel:SetWidth(width - 52)
+        end
+    end
+end
+
 local bars = { "MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight",
     "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7" }
 local buttons, art = {}, {}
@@ -342,6 +405,7 @@ events:RegisterEvent("ADDON_LOADED")
 events:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
 events:SetScript("OnEvent", function(_, event, name)
     if event == "ADDON_LOADED" then
+        if name == "Blizzard_Minimap" then UI.Apply("DarkMinimapHeader") end
         if name == "Blizzard_DamageMeter" then UI.Apply("DarkDamageMeter") end
         if name == "Blizzard_ObjectiveTracker" then UI.Apply("DarkQuestTracker") end
         if name == "Blizzard_StatusTrackingBar" then UI.Apply("DarkProgressBars") end
