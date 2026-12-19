@@ -7,6 +7,8 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [x] WoW Forever — brugeren har bekræftet udseendet af unitframes, actionbars, quest tracker og damage meter med billeder den 18. december 2026.
 - [x] WoW Forever — brugeren har den 18. december 2026 godkendt udseendet af XP- og reputation-bjælkerne med centreret tekst og farvede tal.
 - [ ] Retail — kontrollér de oprindelige fem udseender.
+- [x] Brugeren har bekræftet, at castbar, taskebar, mikromenu, targetfarver og løft af skadetal virker. Klienten er ikke angivet.
+- [x] Brugeren har godkendt de dæmpede farver på spillerens og målets helbredsbjælker.
 - [ ] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
 - [ ] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.
 - [ ] Begge klienter — prøv `/sqol damageheight` på normale og kritiske træffere, efter `/reload` og ved deaktivering.

@@ -176,11 +176,11 @@ local function ReadableRGB(r, g, b)
         and type(r) == "number" and type(g) == "number" and type(b) == "number"
 end
 
-local function TargetColor()
+local function HealthColor(unit)
     if not UnitIsPlayer then return end
-    local player = UnitIsPlayer("target")
+    local player = UnitIsPlayer(unit)
     if not SQOL.CanUseValue(player) then return end
-    if not player then
+    if unit == "target" and not player then
         if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
             local ok, r, g, b = pcall(PlateColor)
             if ok and ReadableRGB(r, g, b) then return r, g, b end
@@ -190,17 +190,22 @@ local function TargetColor()
             if ReadableRGB(r, g, b) then return r, g, b end
         end
     end
-    local color = SQOL.UnitColor("target")
+    local color = SQOL.UnitColor(unit)
     if color and ReadableRGB(color.r, color.g, color.b) then return color.r, color.g, color.b end
 end
 
-local function UpdateTargetColor()
-    local panel = skins.target
-    if not panel or not UnitExists("target") then return end
-    local r, g, b = TargetColor()
+-- Scale all channels equally to preserve the hue and soften bright HDR fills.
+local healthBrightness = .70
+local function UpdateHealthColor(panel, unit)
+    local r, g, b = HealthColor(unit)
     local fill = panel.health:GetStatusBarTexture()
-    fill:SetTexture(r and "Interface\\Buttons\\WHITE8X8" or UI.media .. "Silver")
-    panel.health:SetStatusBarColor(r or 1, g or 1, b or 1)
+    if r then
+        fill:SetTexture("Interface\\Buttons\\WHITE8X8")
+        panel.health:SetStatusBarColor(r * healthBrightness, g * healthBrightness, b * healthBrightness)
+    else
+        fill:SetTexture(UI.media .. "Silver")
+        panel.health:SetStatusBarColor(1, 1, 1)
+    end
 end
 
 local function UpdateUnit(unit)
@@ -225,7 +230,7 @@ local function UpdateUnit(unit)
     end
     UpdateHealth(panel, unit)
     UpdatePower(panel, unit)
-    if unit == "target" then UpdateTargetColor() end
+    if unit == "player" or unit == "target" then UpdateHealthColor(panel, unit) end
     panel:Show()
 end
 
@@ -245,7 +250,7 @@ local function ScheduleTargetColor()
     colorQueued = true
     C_Timer.After(0, function()
         colorQueued = false
-        if enabled then UpdateTargetColor() end
+        if enabled and skins.target and UnitExists("target") then UpdateHealthColor(skins.target, "target") end
     end)
 end
 local function Register(event)
