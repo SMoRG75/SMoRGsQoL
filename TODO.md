@@ -14,6 +14,8 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [x] Brugeren har bekræftet i spillet, at Focus og Focus Target viser de rigtige farver.
 - [x] Brugeren har bekræftet i spillet, at party frames viser de rigtige klassefarver.
 - [x] Brugeren har bekræftet i spillet, at raid frames viser de rigtige klassefarver.
+- [x] Brugeren har bekræftet i spillet, at kæledyrets ramme ser ud som ønsket.
+- [ ] Forever og Retail — prøv `/sqol darkpet` ved tilkaldelse, skift og afsked med kæledyret. Kontrollér opdatering af helbred, ressource og buffs samt klik, kamp, køretøjer og `/reload`.
 - [ ] Forever og Retail — prøv `/sqol darkraid` med samlede og opdelte raidgrupper. Kontrollér rolleikoner, healing, gruppeskift, `/reload` og deaktivering uafhængigt af party frames.
 - [ ] Forever og Retail — kontrollér klik, rolleikoner, buffs, indkommende healing, gruppeskift, `/reload` og deaktivering af `/sqol darkparty` i begge gruppelayouts.
 - [ ] Kontrollér i spillet, at Target of Target skifter farve, når målet vælger en NPC. Skiftet er dækket af Lua-testen.

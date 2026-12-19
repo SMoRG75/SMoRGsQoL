@@ -277,6 +277,76 @@ assert(MainActionBar.EndCaps.alpha == 0)
 toggle("DarkActionBars", false)
 assert(not next(ActionButton1.icon.masks) and MainActionBar.EndCaps.alpha == .8)
 assert(ActionButton1.TextOverlayContainer.HotKey.flags == "")
+-- The pet button survives dismissals, summons and vehicle transitions.
+do
+    local exists, name, player, powerMax = UnitExists, UnitName, UnitIsPlayer, UnitPowerMax
+    local originalHP, originalCurve = hp, CurveConstants
+    local petName, petPower
+    function UnitExists(unit)
+        if unit == "pet" then return petName ~= nil end
+        return exists(unit)
+    end
+    function UnitName(unit) if unit == "pet" then return petName end return name(unit) end
+    function UnitIsPlayer(unit) return unit ~= "pet" and player(unit) end
+    function UnitPowerMax(unit) if unit == "pet" then return petPower end return powerMax(unit) end
+    toggle("DarkPetFrame", true)
+    PetFrame = fixed()
+    PetFrame.unit, PetFrame.Portrait, PetFrame.AuraFrameContainer = "pet", widget(), widget()
+    function PetFrame:Update() end
+    PetFrameTexture, PetFrameFlash, PetAttackModeTexture = widget(), widget(), widget()
+    PetName, PetFrameHealthBar, PetFrameManaBar, PetFrameHappiness = widget(), widget(), widget(), widget()
+    local labels = widget()
+    PetHitIndicator = widget()
+    function PetHitIndicator:GetParent() return labels end
+    fire("ADDON_LOADED", "Blizzard_UnitFrame")
+    local pet
+    for _, f in ipairs(frames) do if f.parent == PetFrame then pet = f end end
+    assert(pet and not pet.shown and PetFrameTexture.alpha == .8)
+    local frameCount = #frames
+    petName, petPower, hp, CurveConstants = "Frost", 100, 75, nil
+    fire("UNIT_PET", "player")
+    assert(pet.shown and pet.portrait.unit == "pet" and pet.portrait.points.LEFT)
+    assert(pet.name.text == "2 | Frost" and pet.percent.text == "75%" and pet.power.value == 10)
+    assert(pet.power.points.BOTTOMLEFT and pet.power.points.BOTTOMRIGHT)
+    checkTint(pet, 1, 1, 0)
+    assert(PetFrameTexture.alpha == 0 and PetFrame.Portrait.alpha == 0 and PetName.alpha == 0)
+    assert(PetFrameFlash.alpha == 0 and PetAttackModeTexture.alpha == 0 and labels.alpha == 0)
+    assert(PetFrameHealthBar.alpha == 0 and PetFrameManaBar.alpha == 0)
+    assert(PetFrameHappiness.alpha == .8 and PetFrame.AuraFrameContainer.alpha == .8 and PetFrame.alpha == .8)
+    hp, petPower = 23, 0
+    fire("UNIT_HEALTH", "pet")
+    fire("UNIT_DISPLAYPOWER", "pet")
+    assert(pet.percent.text == "23%" and not pet.power.shown)
+    petName = nil
+    fire("UNIT_PET", "player")
+    assert(not pet.shown and PetFrameTexture.alpha == .8)
+    petName, petPower = "Ember", 50
+    fire("PET_UI_UPDATE")
+    assert(pet.shown and pet.name.text == "2 | Ember" and pet.power.shown)
+    hp, CurveConstants = originalHP, originalCurve
+    fire("UNIT_HEALTH", "pet")
+    assert(pet.health.value == originalHP and pet.percent.text == "42%")
+    PetFrame.unit = "player"
+    PetFrame:Update()
+    assert(not pet.shown and labels.alpha == .8 and PetFrameHealthBar.alpha == .8)
+    PetFrame.unit = "pet"
+    fire("UNIT_EXITED_VEHICLE", "player")
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(pet.shown and #frames == frameCount)
+    toggle("DarkUnitFrames", true)
+    toggle("DarkUnitFrames", false)
+    assert(pet.shown and PetFrameTexture.alpha == 0)
+    combat = true
+    toggle("DarkPetFrame", false)
+    assert(pet.shown)
+    combat = false
+    fire("PLAYER_REGEN_ENABLED")
+    PetFrame:Update()
+    assert(not pet.shown and PetName.alpha == .8 and PetFrameTexture.alpha == .8)
+    assert(PetFrameFlash.alpha == .8 and PetAttackModeTexture.alpha == .8 and labels.alpha == .8)
+    UnitExists, UnitName, UnitIsPlayer, UnitPowerMax = exists, name, player, powerMax
+    hp, CurveConstants = originalHP, originalCurve
+end
 -- Group frames retain native status bars and all their heal/role overlays.
 do
     local oldClass = UnitClass
@@ -589,4 +659,4 @@ C_Timer.After = after
 slot:ApplyPendingBarToShow(1)
 assert(slot.BarFrameTexture.alpha == .8 and first.alpha == .8 and extra.alpha == .8)
 assert(xp.StatusBar.Background.alpha == .8 and rep.StatusBar.Background.alpha == .8)
-print("PASS: dark UI, party and raid layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")
+print("PASS: dark UI, pet and vehicle changes, party and raid layouts, independent toggles, Edit Mode, combat deferral, late loading, XP/rep and restoration")

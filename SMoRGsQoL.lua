@@ -563,6 +563,7 @@ local SQOL_COMMANDS = {
     { names = { "minimap", "mm" }, key = "ShowMinimapButton" },
     { names = { "squareminimap", "sqm" }, key = "SquareMinimap" },
     { names = { "darkunits" }, key = "DarkUnitFrames" },
+    { names = { "darkpet" }, key = "DarkPetFrame" },
     { names = { "darkparty" }, key = "DarkPartyFrames" },
     { names = { "darkraid" }, key = "DarkRaidFrames" },
     { names = { "darkbars" }, key = "DarkActionBars" },

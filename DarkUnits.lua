@@ -28,12 +28,15 @@ local function Bar(parent, mask, texture)
 end
 
 local function Build(frame, unit, small)
-    local portraitLeft = unit == "player" or small
-    local height = small and 29 or (unit == "focus" and 48 or 52)
+    local pet = unit == "pet"
+    local portraitLeft = unit == "player" or small or pet
+    local height = pet and 38 or small and 29 or (unit == "focus" and 48 or 52)
+    local powerHeight = small and 0 or pet and 4 or 6
+    local inset, offset = pet and 2 or 5, pet and 2 or 0
     local panel = CreateFrame("Frame", nil, frame)
     panel:EnableMouse(false)
-    panel:SetPoint("LEFT", frame, "LEFT", 5, 0)
-    panel:SetPoint("RIGHT", frame, "RIGHT", -5, 0)
+    panel:SetPoint("LEFT", frame, "LEFT", inset, offset)
+    panel:SetPoint("RIGHT", frame, "RIGHT", -inset, offset)
     panel:SetHeight(height)
     local mask = UI.Mask(panel, panel, true)
     local bg = panel:CreateTexture(nil, "BACKGROUND")
@@ -50,21 +53,30 @@ local function Build(frame, unit, small)
         panel.power = Bar(panel, mask, "Interface\\Buttons\\WHITE8X8")
         panel.power:SetPoint("BOTTOMLEFT", left, 0)
         panel.power:SetPoint("BOTTOMRIGHT", -right, 0)
-        panel.power:SetHeight(6)
+        panel.power:SetHeight(powerHeight)
     end
     panel.health = Bar(panel, mask, UI.media .. "Silver")
     panel.health:SetPoint("TOPLEFT", left, 0)
-    panel.health:SetPoint("BOTTOMRIGHT", -right, small and 0 or 6)
-    local name = Label(panel.health, 12)
-    name:SetPoint("LEFT", 7, 0)
-    name:SetJustifyH("LEFT")
-    if small then
-        name:SetPoint("RIGHT", -5, 0)
+    panel.health:SetPoint("BOTTOMRIGHT", -right, powerHeight)
+    local name = Label(panel.health, pet and 11 or 12)
+    if pet then
+        -- Stack the two labels so the short pet frame has room for the name.
+        name:SetPoint("TOPLEFT", 3, -4)
+        name:SetPoint("TOPRIGHT", -3, -4)
+        name:SetJustifyH("CENTER")
+        panel.percent = Label(panel.health, 11)
+        panel.percent:SetPoint("BOTTOM", 0, 3)
     else
-        local percent = Label(panel.health, 12)
-        percent:SetPoint("RIGHT", -8, 0)
-        name:SetPoint("RIGHT", percent, "LEFT", -5, 0)
-        panel.percent = percent
+        name:SetPoint("LEFT", 7, 0)
+        name:SetJustifyH("LEFT")
+        if small then
+            name:SetPoint("RIGHT", -5, 0)
+        else
+            local percent = Label(panel.health, 12)
+            percent:SetPoint("RIGHT", -8, 0)
+            name:SetPoint("RIGHT", percent, "LEFT", -5, 0)
+            panel.percent = percent
+        end
     end
     panel.name = name
     UI.Panel(panel, panel, true)
@@ -208,8 +220,8 @@ local function UpdateHealthColor(panel, unit)
     end
 end
 
-local function UpdateUnit(unit)
-    local panel = skins[unit]
+local function UpdateUnit(unit, panel)
+    panel = panel or skins[unit]
     if not panel then return end
     if not UnitExists(unit) then
         panel:Hide()
@@ -330,6 +342,81 @@ function UI.styles.DarkUnitFrames(on)
     end
     enabled = on
     SQOL.UpdatePlayerFrameIlvlAnchor()
+end
+
+-- The player's own pet is a separate secure button. Blizzard can reassign it
+-- to the player in a vehicle, so only replace the art while it shows a pet.
+local petEvents, petArt = CreateFrame("Frame"), {}
+local petPanel, petOwner, petOn
+
+local function RefreshPet()
+    if not petOn or not petPanel then return end
+    local unit = petOwner.unit
+    if not SQOL.CanUseValue(unit) or (unit and unit ~= "pet") or not UnitExists("pet") then
+        petPanel:Hide()
+        UI.Restore(petArt)
+        return
+    end
+    UI.Fade(petArt, petOwner.Portrait or PetPortrait)
+    UI.Fade(petArt, PetFrameTexture)
+    UI.Fade(petArt, PetFrameHealthBar)
+    UI.Fade(petArt, PetFrameManaBar)
+    UI.Fade(petArt, PetFrameFlash)
+    UI.Fade(petArt, PetAttackModeTexture)
+    -- Combat feedback animates the text's own alpha. Fade its label holder
+    -- instead, leaving the aura container and happiness indicator untouched.
+    local labels = PetHitIndicator and PetHitIndicator:GetParent()
+    if labels and labels ~= petOwner then
+        UI.Fade(petArt, labels)
+    else
+        UI.Fade(petArt, PetHitIndicator)
+    end
+    UI.Fade(petArt, PetName)
+    UpdateUnit("pet", petPanel)
+end
+
+petEvents:SetScript("OnEvent", function(_, event)
+    if not petPanel then return end
+    if not petPanel:IsShown() or not UnitExists("pet") then
+        RefreshPet()
+    elseif healthEvents[event] then
+        UpdateHealth(petPanel, "pet")
+    elseif powerEvents[event] then
+        UpdatePower(petPanel, "pet")
+    else
+        RefreshPet()
+    end
+end)
+
+function UI.styles.DarkPetFrame(on)
+    if not on then
+        if petOn then petEvents:UnregisterAllEvents() end
+        petOn = false
+        if petPanel then petPanel:Hide() end
+        UI.Restore(petArt)
+        return
+    end
+    if not PetFrame or (PetFrame.IsForbidden and PetFrame:IsForbidden()) then return end
+    if petOwner ~= PetFrame then
+        if petPanel then petPanel:Hide() end
+        UI.Restore(petArt)
+        petOwner = PetFrame
+        petPanel = Build(petOwner, "pet", false)
+        if petOwner.Update then hooksecurefunc(petOwner, "Update", RefreshPet) end
+    end
+    if not petOn then
+        petEvents:RegisterUnitEvent("UNIT_PET", "player")
+        petEvents:RegisterUnitEvent("UNIT_ENTERED_VEHICLE", "player")
+        petEvents:RegisterUnitEvent("UNIT_EXITED_VEHICLE", "player")
+        petEvents:RegisterEvent("PET_UI_UPDATE")
+        for event in pairs(healthEvents) do petEvents:RegisterUnitEvent(event, "pet") end
+        for event in pairs(powerEvents) do petEvents:RegisterUnitEvent(event, "pet") end
+        for _, event in ipairs({ "UNIT_NAME_UPDATE", "UNIT_LEVEL", "UNIT_PORTRAIT_UPDATE", "UNIT_FACTION", "UNIT_FLAGS" }) do
+            petEvents:RegisterUnitEvent(event, "pet")
+        end
+    end
+    petOn = true
+    RefreshPet()
 end
 
 -- Keep Blizzard's health bars, heal predictions, role icons and auras.
