@@ -158,6 +158,10 @@ local function HideStock(frame, unit, small, original, hiddenLayers)
             UI.Fade(original, context.PlayerPortraitCornerIcon)
         end
     end
+    if unit == "targettarget" then
+        -- Blizzard refreshes the 37x37 portrait behind our 29x29 panel. Alpha alone can be reset.
+        HideLayer(frame, frame.Portrait or frame.portrait, "BACKGROUND", original, hiddenLayers)
+    end
     if small or not main then
         for _, key in ipairs({ "Portrait", "FrameTexture", "Name", "HealthBar", "ManaBar",
             "portrait", "name", "healthbar", "manabar" }) do

@@ -23,8 +23,11 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] `tests/darkui.lua` simulerer kamp, normal tilstand, hvile, lange navne, skift i antal procentcifre, én og to ressourcebjælker, genindlæsning, beskyttede værdier og gendannelse ved deaktivering.
   - [x] Brugeren har godkendt placeringen i spillet og bekræftet, at den virker. Den afprøvede klient og de enkelte skift mellem tilstande, `/reload` og deaktivering er ikke bekræftet særskilt.
 
-- [ ] **4. Tilpas portrættet på Target of Target**
-  - [I solo er farven korrekt, men portrættet går ud over kanten](output/dark-ui/04-solo.png). Hold hele portrættet inden for den lille ramme. Kontrollér også [visningen i en gruppe](output/dark-ui/01-party.png) og ved ændret skalering.
+- [x] **4. Tilpas portrættet på Target of Target**
+  - Før rettelsen stak portrættet ud over kanten både [solo](output/dark-ui/04-solo.png) og [i en gruppe](output/dark-ui/01-party.png).
+  - [x] `DarkUnits.lua` skjuler laget med Blizzards større portræt, mens den mørke ramme er aktiv. Det lille portræt følger stadig rammens højde og maske. Klassefarverne fra punkt 2 er uændrede.
+  - [x] `tests/darkui.lua` simulerer portræt og klassefarve solo og i gruppe ved 75, 100, 140 og 200 % skalering samt genindlæsning og gendannelse ved deaktivering.
+  - [x] Brugeren har bekræftet i spillet, at rettelsen virker. Klient, gruppestatus og skalering er ikke angivet særskilt.
 
 - [ ] **5. Mørkt udseende til buffs**
   - Giv [buffikonerne](output/dark-ui/05-buffs.png) en mørk kant i samme stil som resten af Dark UI. Bevar læsbare varigheder, antal, værktøjstip og muligheden for at folde rækken ud og ind.

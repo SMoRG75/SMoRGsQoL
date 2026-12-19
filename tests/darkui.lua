@@ -13,7 +13,11 @@ local function widget()
     function w:Hide() self.shown = false end
     function w:Show() self.shown = true end
     function w:IsShown() return self.shown end
-    function w:CreateTexture() return widget() end
+    function w:CreateTexture()
+        local texture = widget()
+        texture.parent = self
+        return texture
+    end
     w.CreateMaskTexture, w.CreateFontString = w.CreateTexture, w.CreateTexture
     function w:AddMaskTexture(mask) assert(not self.masks[mask]); self.masks[mask] = true end
     function w:RemoveMaskTexture(mask) assert(self.masks[mask]); self.masks[mask] = nil end
@@ -40,13 +44,16 @@ local function widget()
     function w:GetAtlas() return self.atlas end
     function w:SetAtlas(v, useSize) self.atlas, self.useSize = v, useSize end
     function w:SetScale(scale) self.scale = scale end
+    function w:GetEffectiveScale() return (self.scale or 1) * (self.parent and self.parent:GetEffectiveScale() or 1) end
+    function w:SetHeight(height) self.height = height end
+    function w:SetAllPoints(anchor) self.anchor = anchor or self.parent end
     function w:SetSize(width, height) self.width, self.height = width, height end
     function w:GetTexture() return self.path end
     function w:SetTexture(path) self.path, self.atlas, self.solid = path, nil, nil end
     function w:SetValue(n) self.value = n end
     function w:SetMinMaxValues(_, max) self.max = max end
     function w:SetColorTexture(r, g, b) self.path = nil; self.solid = { r, g, b } end
-    for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetFrameLevel",
+    for _, key in ipairs({ "SetFrameLevel",
         "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
         w[key] = function() end
     end
@@ -151,6 +158,11 @@ function targetMain.ReputationColor:GetDrawLayer() return "BACKGROUND", 0 end
 TargetFrame.TargetFrameContent = { TargetFrameContentMain = targetMain, TargetFrameContentContextual = widget() }
 TargetFrame.TargetFrameContainer = widget()
 TargetFrame.totFrame = fixed()
+local stockToT = TargetFrame.totFrame
+stockToT.Portrait = stockToT:CreateTexture()
+stockToT.Portrait:SetSize(37, 37)
+function stockToT.Portrait:GetDrawLayer() return "BACKGROUND", 1 end
+stockToT.portrait = stockToT.Portrait
 FocusFrame.totFrame = fixed()
 MainActionBar, ActionButton1 = fixed(), fixed()
 ActionButton1.icon, ActionButton1.NormalTexture = widget(), widget()
@@ -306,6 +318,19 @@ local function checkTint(frame, r, g, b)
     assert(frame.health.fill.path:find("WHITE8X8", 1, true))
     assert(color[1] == r * .70 and color[2] == g * .70 and color[3] == b * .70)
 end
+local function checkToTPortrait()
+    local portrait = totPanel.portrait
+    local mask = assert(next(portrait.masks))
+    assert(mask.anchor == totPanel and portrait.unit == "targettarget" and totPanel.shown)
+    -- Blizzard refreshes the larger stock portrait even while the dark panel is active.
+    stockToT.Portrait:SetAlpha(1)
+    assert(stockToT.disabled == stockToT.Portrait:GetDrawLayer(), "Stock portrait extends beyond the dark frame")
+    local scale = stockToT:GetEffectiveScale()
+    local size = portrait:GetEffectiveScale() * portrait.height
+    assert(portrait.width == portrait.height and portrait.points.LEFT and not next(portrait.points.LEFT))
+    assert(size == totPanel.height * scale and size == totPanel.health.points.TOPLEFT[1] * scale,
+        "Fit the portrait between the left edge and the health bar at the current scale")
+end
 function UnitSelectionColor(unit)
     if unit == "targettarget" then return 0, 1, 0 end
     return 1, 1, 0
@@ -408,8 +433,17 @@ do
         if member == secret then return secret end
         return member == other
     end
+    local function checkMageScales()
+        for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+            stockToT:SetScale(scale)
+            fire("EDIT_MODE_LAYOUTS_UPDATED")
+            checkToTPortrait()
+            checkTint(totPanel, .25, .78, .92)
+        end
+        stockToT:SetScale(1)
+    end
     fire("UNIT_TARGET", "target")
-    checkTint(totPanel, .25, .78, .92)
+    checkMageScales()
     direct, member, combat = secret, "party1", true
     -- Blizzard can supply display-only RGB channels for a restricted class.
     C_ClassColor = { GetClassColor = function(class)
@@ -425,6 +459,7 @@ do
     -- With no native color, use only a readable, confirmed party match.
     C_ClassColor.GetClassColor = function() return secret end
     fire("GROUP_ROSTER_UPDATE")
+    checkToTPortrait()
     checkTint(totPanel, .25, .78, .92)
     assert(not bar.fill.solid)
     C_ClassColor, direct = nil, nil
@@ -442,11 +477,14 @@ do
     checkTint(totPanel, .25, .78, .92)
     combat = false
     toggle("DarkUnitFrames", false)
+    assert(not stockToT.disabled and stockToT.Portrait:GetAlpha() == .8, "Restore the stock portrait")
     fire("GROUP_ROSTER_UPDATE")
     assert(not totPanel.shown, "Roster changes must not reactivate disabled unit frames")
     toggle("DarkUnitFrames", true)
     fire("PLAYER_ENTERING_WORLD", false, true)
+    checkToTPortrait()
     checkTint(totPanel, .25, .78, .92)
+    checkMageScales()
     member, direct = nil, "MAGE"
     fire("GROUP_ROSTER_UPDATE")
     checkTint(totPanel, .25, .78, .92)
