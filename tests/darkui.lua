@@ -35,13 +35,15 @@ local function widget()
     function w:SetStatusBarTexture(path) self.fill = widget(); self.fill:SetTexture(path) end
     function w:GetStatusBarTexture() return self.fill end
     function w:GetAtlas() return self.atlas end
-    function w:SetAtlas(v) self.atlas = v end
+    function w:SetAtlas(v, useSize) self.atlas, self.useSize = v, useSize end
+    function w:SetScale(scale) self.scale = scale end
+    function w:SetSize(width, height) self.width, self.height = width, height end
     function w:GetTexture() return self.path end
     function w:SetTexture(path) self.path = path; self.atlas = nil end
     function w:SetValue(n) self.value = n end
     function w:SetMinMaxValues(_, max) self.max = max end
     for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
-        "SetSize", "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
+        "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
         w[key] = function() end
     end
     function w:EnableMouse(value) assert(not value) end
@@ -79,7 +81,9 @@ function UnitExists(unit)
 end
 function UnitName(unit) if unit == "target" then return target end return "Soren" end
 function UnitLevel() return 2 end
-function SetPortraitTexture(t, unit) t.unit = unit end
+function SetPortraitTexture(t, unit, disableMasking) t.unit, t.square = unit, disableMasking end
+local classification = "normal"
+function UnitClassification(unit) assert(unit == "target"); return classification end
 function UnitHealthMax() return 100 end
 function UnitHealth() return hp end
 function UnitPowerType() return 0, "MANA" end
@@ -129,6 +133,7 @@ PlayerFrame.PlayerFrameContent = { PlayerFrameContentMain = playerMain, PlayerFr
 targetMain.HealthBarsContainer, targetMain.ReputationColor = widget(), widget()
 function targetMain.ReputationColor:GetDrawLayer() return "BACKGROUND", 0 end
 TargetFrame.TargetFrameContent = { TargetFrameContentMain = targetMain, TargetFrameContentContextual = widget() }
+TargetFrame.TargetFrameContainer = widget()
 TargetFrame.totFrame = fixed()
 FocusFrame.totFrame = fixed()
 MainActionBar, ActionButton1 = fixed(), fixed()
@@ -183,6 +188,49 @@ assert(TargetFrame.TargetFrameContent.TargetFrameContentContextual.alpha == .8, 
 assert(not targetPanel.power.shown and targetPanel.portrait.unit == "target")
 assert(totPanel.portrait.unit == "targettarget" and totPanel.portrait.points.LEFT)
 assert(focusTarget.portrait.unit == "focustarget" and totPanel.name.text == "Soren")
+for _, frame in ipairs({ panel, targetPanel }) do
+    assert(frame.portrait.square and frame.portrait.width == frame.portrait.height)
+    assert(next(frame.portrait.masks), "Keep the dark panel mask")
+end
+assert(not panel.dragon and not focusPanel.dragon and not focusPanel.portrait.square)
+assert(not totPanel.portrait.square and not focusTarget.portrait.square)
+do
+    local dragon = targetPanel.dragon
+    assert(not dragon.shown and TargetFrame.TargetFrameContainer.alpha == 0)
+    -- Retail normally gives non-elite rares only a star. Forever uses a winged dragon.
+    function GetBossPortraitFrameData(unit, kind)
+        assert(unit == "target")
+        if kind == "elite" then
+            if ns.IsForever then return "gold", 0, 1 end
+            return "gold", -11, -8
+        end
+        if ns.IsForever and (kind == "rare" or kind == "rareelite") then return "winged", 8, -7 end
+        if kind == "rareelite" then return "silver", -11, -8 end
+    end
+    for _, forever in ipairs({ false, true }) do
+        ns.IsForever = forever
+        classification = "elite"
+        fire("PLAYER_TARGET_CHANGED")
+        assert(dragon.shown and dragon.atlas == "gold" and dragon.useSize)
+        assert(dragon.scale == targetPanel.portrait.height / 58)
+        local anchor = dragon.points.TOPRIGHT
+        assert(anchor[1] == targetPanel.portrait and anchor[2] == "TOPRIGHT")
+        assert(anchor[3] == (forever and 26 or 15) and anchor[4] == (forever and 20 or 11))
+        classification = "rare"
+        fire("UNIT_CLASSIFICATION_CHANGED", "target")
+        assert(dragon.shown and dragon.atlas == (forever and "winged" or "silver"))
+        classification = "normal"
+        fire("PLAYER_TARGET_CHANGED")
+        assert(not dragon.shown)
+        classification = "rareelite"
+        fire("PLAYER_TARGET_CHANGED")
+        assert(dragon.shown and dragon.atlas == (forever and "winged" or "silver"))
+        classification = "normal"
+        fire("UNIT_CLASSIFICATION_CHANGED", "target")
+        assert(not dragon.shown)
+    end
+    ns.IsForever = false
+end
 totPanel.portrait.unit = nil
 fire("UNIT_PORTRAIT_UPDATE", "targettarget")
 assert(totPanel.portrait.unit == "targettarget")
@@ -289,8 +337,21 @@ checkTint(targetPanel, 1, 1, 0)
 checkTint(totPanel, 1, 1, 1)
 local secret = {}
 ns.CanUseValue = function(value) return value ~= secret end
+classification = "elite"
+fire("PLAYER_TARGET_CHANGED")
+assert(targetPanel.dragon.shown)
+local portraitData = GetBossPortraitFrameData
+GetBossPortraitFrameData = function() return "gold", secret, 1 end
+fire("UNIT_CLASSIFICATION_CHANGED", "target")
+assert(not targetPanel.dragon.shown, "Never calculate with restricted dragon offsets")
+GetBossPortraitFrameData = portraitData
+fire("UNIT_PORTRAIT_UPDATE", "target")
+assert(targetPanel.dragon.shown and targetPanel.portrait.square)
+classification = secret
 playerTarget = secret
 fire("PLAYER_TARGET_CHANGED")
+assert(not targetPanel.dragon.shown, "Never retain a previous dragon for restricted classifications")
+classification = "normal"
 assert(targetPanel.health.fill.path:find("DarkSilver", 1, true), "Do not retain a previous target color")
 assert(targetPanel.health.color[1] == 1 and targetPanel.health.color[3] == 1)
 checkTint(panel, 1, 1, 1)
@@ -356,6 +417,14 @@ do
     combat = false
     UnitPowerType, UnitPowerMax, UnitPower, PowerBarColor = oldKind, oldMax, oldPower, nil
 end
+classification = "rareelite"
+fire("PLAYER_ENTERING_WORLD", false, true)
+assert(targetPanel.dragon.shown and targetPanel.dragon.atlas == "silver")
+toggle("DarkUnitFrames", false)
+assert(not targetPanel.shown and TargetFrame.TargetFrameContainer.alpha == .8)
+classification = "normal"
+toggle("DarkUnitFrames", true)
+assert(targetPanel.shown and not targetPanel.dragon.shown)
 toggle("DarkUnitFrames", false)
 assert(AlternatePowerBar.alpha == .8 and AlternatePowerBar.shown)
 AlternatePowerBar:Hide()

@@ -6,9 +6,10 @@ Vælg ét nummer i en ny chat. Brug billederne som reference for det nuværende 
 
 Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 under Dark UI og indstillinger. Åbn de tilknyttede billeder.”*
 
-- [ ] **1. Firkantede portrætter og drager på elite- og rare-mål**
-  - Lad portrættet fylde det firkantede felt på spiller- og målrammen uden runde, sorte hjørner. Bevar ansigtets proportioner.
-  - Vis Blizzards drage ved målportrættet for elite, rare og rare elite. Skift mellem disse og en almindelig NPC, og kontrollér, at den rigtige markering vises eller forsvinder.
+- [x] **1. Firkantede portrætter og drager på elite- og rare-mål**
+  - [x] `DarkUnits.lua` slår Blizzards runde maske fra på spiller- og målportrættet. Målrammen bruger klientens egen drage til elite, rare og rare elite. I Retail får rare samme sølvdrage som rare elite.
+  - [x] `tests/darkui.lua` simulerer portrætter, målskift, ændret klassifikation, beskyttede værdier, genindlæsning og deaktivering.
+  - [x] Brugeren har godkendt resultatet i spillet. Skærmbilledet viser firkantede spiller- og målportrætter og sølvdragen ved målet. De enkelte målskift, `/reload` og deaktivering er ikke bekræftet særskilt for begge klienter.
   - Se [de mørke rammer](output/dark-ui/01-party.png) og [Blizzards elitedrage](output/dark-ui/02-elite.png).
 
 - [ ] **2. Klassefarve på Target of Target i en gruppe**

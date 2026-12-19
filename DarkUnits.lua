@@ -54,6 +54,7 @@ local function Build(frame, unit, small)
     portrait:SetPoint(portraitLeft and "LEFT" or "RIGHT")
     portrait:AddMaskTexture(mask)
     panel.portrait = portrait
+    panel.squarePortrait = unit == "player" or unit == "target"
     if not small then
         panel.power = Bar(panel, mask, "Interface\\Buttons\\WHITE8X8")
         panel.power:SetPoint("BOTTOMLEFT", left, 0)
@@ -93,7 +94,13 @@ local function Build(frame, unit, small)
         end
     end
     panel.name = name
-    UI.Panel(panel, panel, true)
+    local rim = UI.Panel(panel, panel, true)
+    if unit == "target" then
+        -- Draw above the rim, scaled with Blizzard's 58x58 target portrait.
+        panel.dragon = rim:CreateTexture(nil, "OVERLAY", nil, 1)
+        panel.dragon:SetScale(height / 58)
+        panel.dragon:Hide()
+    end
     return panel
 end
 
@@ -293,6 +300,28 @@ local function UpdateHealthColor(panel, unit, nativeColor)
     end
 end
 
+local function UpdateTargetDragon(panel)
+    local dragon = panel.dragon
+    local kind = UnitClassification("target")
+    if not SQOL.CanUseValue(kind) or (kind ~= "elite" and kind ~= "rare" and kind ~= "rareelite") then
+        dragon:Hide()
+        return
+    end
+    -- Retail normally shows only a star for rares. Use its silver dragon too.
+    if kind == "rare" and not SQOL.IsForever then kind = "rareelite" end
+    local ok, atlas, x, y = pcall(GetBossPortraitFrameData, "target", kind)
+    if not ok or not SQOL.CanUseValue(atlas) or type(atlas) ~= "string"
+        or not SQOL.CanUseValue(x) or type(x) ~= "number"
+        or not SQOL.CanUseValue(y) or type(y) ~= "number" then
+        dragon:Hide()
+        return
+    end
+    dragon:SetAtlas(atlas, true)
+    -- Blizzard anchors to the container. Its portrait starts 26 left and 19 down.
+    dragon:SetPoint("TOPRIGHT", panel.portrait, "TOPRIGHT", 26 + x, 19 + y)
+    dragon:Show()
+end
+
 local function UpdateUnit(unit, panel)
     panel = panel or skins[unit]
     if not panel then return end
@@ -302,7 +331,8 @@ local function UpdateUnit(unit, panel)
     end
     local name = UnitName(unit)
     if SQOL.CanUseValue(name) and not name then name = UNKNOWN or "?" end
-    SetPortraitTexture(panel.portrait, unit)
+    SetPortraitTexture(panel.portrait, unit, panel.squarePortrait)
+    if panel.dragon then UpdateTargetDragon(panel) end
     if panel.percent then
         local level = UnitLevel(unit)
         if SQOL.CanUseValue(level) and level and level > 0 then
@@ -398,6 +428,7 @@ function UI.styles.DarkUnitFrames(on)
             Register("UNIT_NAME_UPDATE")
             Register("UNIT_LEVEL")
             Register("UNIT_PORTRAIT_UPDATE")
+            events:RegisterUnitEvent("UNIT_CLASSIFICATION_CHANGED", "target")
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
