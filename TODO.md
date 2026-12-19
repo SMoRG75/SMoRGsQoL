@@ -41,11 +41,9 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] Brugeren har bekræftet i spillet, at venstrestillingen virker. Klient og de enkelte testscenarier er ikke angivet særskilt.
 
 - [x] **7. Gør Hunter-kæledyrets statusikon tydeligere**
-  - [x] Brugeren har godkendt commit før afprøvning i spillet. Klientprøverne nedenfor er stadig åbne.
   - [x] `/sqol darkpet` giver [humørikonet](output/dark-ui/07-pet.png) en mørk baggrund og afrundet kant inden for ikonets egne mål. Blizzard styrer stadig humør, synlighed, værktøjstip og placering. Der er ingen ny indstilling.
   - [x] `tests/darkui.lua` simulerer de tre humørtilstande, skift via `UNIT_HAPPINESS`, værktøjstip, tilkaldelse, skift, afsked, køretøjer, Edit Mode ved 75, 100, 140 og 200 %, genindlæsning, deaktivering efter kamp og manglende eller utilgængeligt ikon.
-  - [ ] WoW Forever — kontrollér kontrast, humørskift og værktøjstip i spillet. Prøv tilkaldelse, skift og afsked, og se efter overlap med portræt, bjælker og buffs ved ændret skalering. Prøv `/reload` og deaktivering.
-  - [ ] Retail — kontrollér i spillet, at kæledyrsrammen virker uden humørikon, tom kant eller Lua-fejl, også efter `/reload` og deaktivering.
+  - [x] Brugeren har afprøvet kæledyrsrammen på sin Hunter i spillet og godkendt resultatet. Klient og enkelte testscenarier er ikke angivet særskilt.
 
 - [x] **8. Venstrestil gruppelederens krone**
   - [x] `/sqol darkunits` flytter [kronen](output/dark-ui/09-leader.png) fra [placeringen over navnefeltet](output/dark-ui/01-party.png) til venstre kant over spillerammen. Blizzards guideikon bruger samme placering. Blizzard styrer fortsat synligheden.
