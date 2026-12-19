@@ -661,14 +661,47 @@ end
 -- The player's own pet is a separate secure button. Blizzard can reassign it
 -- to the player in a vehicle, so only replace the art while it shows a pet.
 local petEvents, petArt = CreateFrame("Frame"), {}
-local petPanel, petOwner, petOn
+local petPanel, petOwner, petOn, petMood
+
+-- Blizzard swaps the atlas on UNIT_HAPPINESS and owns the tooltip. Keep both
+-- textures inside the icon so they follow its visibility and Edit Mode scale.
+local function StylePetHappiness(frame)
+    local icon
+    if SQOL.CanUseTable(frame) and not (frame.IsForbidden and frame:IsForbidden())
+        and frame.CreateTexture and frame.CreateMaskTexture and SQOL.CanUseTable(frame.Texture) then
+        icon = frame.Texture
+    end
+    if petMood and petMood.icon ~= icon then
+        petMood.background:Hide()
+        petMood.rim:Hide()
+    end
+    if not icon then return end
+    if not petMood or petMood.icon ~= icon then
+        local bg = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+        bg:SetAllPoints(icon)
+        bg:SetColorTexture(.025, .032, .046, 1)
+        bg:AddMaskTexture(UI.Mask(frame, icon))
+        local rim = frame:CreateTexture(nil, "OVERLAY")
+        rim:SetTexture(UI.media .. "Rim")
+        rim:SetTexCoord(3/64, 61/64, 3/64, 61/64)
+        rim:SetAllPoints(icon)
+        petMood = { icon = icon, background = bg, rim = rim }
+    end
+    petMood.background:Show()
+    petMood.rim:Show()
+end
+
+local function RestorePet()
+    if petPanel then petPanel:Hide() end
+    StylePetHappiness(nil)
+    UI.Restore(petArt)
+end
 
 local function RefreshPet()
     if not petOn or not petPanel then return end
     local unit = petOwner.unit
     if not SQOL.CanUseValue(unit) or (unit and unit ~= "pet") or not UnitExists("pet") then
-        petPanel:Hide()
-        UI.Restore(petArt)
+        RestorePet()
         return
     end
     UI.Fade(petArt, petOwner.Portrait or PetPortrait)
@@ -678,7 +711,7 @@ local function RefreshPet()
     UI.Fade(petArt, PetFrameFlash)
     UI.Fade(petArt, PetAttackModeTexture)
     -- Combat feedback animates the text's own alpha. Fade its label holder
-    -- instead, leaving the aura container and happiness indicator untouched.
+    -- instead, leaving the aura container and happiness indicator visible.
     local labels = PetHitIndicator and PetHitIndicator:GetParent()
     if labels and labels ~= petOwner then
         UI.Fade(petArt, labels)
@@ -686,6 +719,7 @@ local function RefreshPet()
         UI.Fade(petArt, PetHitIndicator)
     end
     UI.Fade(petArt, PetName)
+    StylePetHappiness(PetFrameHappiness)
     UpdateUnit("pet", petPanel)
 end
 
@@ -706,14 +740,12 @@ function UI.styles.DarkPetFrame(on)
     if not on then
         if petOn then petEvents:UnregisterAllEvents() end
         petOn = false
-        if petPanel then petPanel:Hide() end
-        UI.Restore(petArt)
+        RestorePet()
         return
     end
     if not PetFrame or (PetFrame.IsForbidden and PetFrame:IsForbidden()) then return end
     if petOwner ~= PetFrame then
-        if petPanel then petPanel:Hide() end
-        UI.Restore(petArt)
+        RestorePet()
         petOwner = PetFrame
         petPanel = Build(petOwner, "pet", false)
         if petOwner.Update then hooksecurefunc(petOwner, "Update", RefreshPet) end

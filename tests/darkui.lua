@@ -753,10 +753,38 @@ do
     function UnitPowerMax(unit) if unit == "pet" then return petPower end return powerMax(unit) end
     toggle("DarkPetFrame", true)
     PetFrame = fixed()
-    PetFrame.unit, PetFrame.Portrait, PetFrame.AuraFrameContainer = "pet", widget(), widget()
+    PetFrame.unit, PetFrame.Portrait, PetFrame.AuraFrameContainer = "pet", fixed(), fixed()
     function PetFrame:Update() end
     PetFrameTexture, PetFrameFlash, PetAttackModeTexture = widget(), widget(), widget()
-    PetName, PetFrameHealthBar, PetFrameManaBar, PetFrameHappiness = widget(), widget(), widget(), widget()
+    PetName, PetFrameHealthBar, PetFrameManaBar = widget(), fixed(), fixed()
+    -- Blizzard changes the atlas and handles the tooltip on the same 24x23 frame.
+    local mood, icon, trim = fixed(), fixed(), {}
+    PetFrameHappiness, mood.parent, mood.Texture, icon.parent = mood, PetFrame, icon, mood
+    mood:SetSize(24, 23)
+    icon:SetAllPoints(mood)
+    function mood:CreateTexture(_, layer, _, level)
+        assert(not trim[layer], "Reuse the happiness artwork")
+        local texture = widget()
+        texture.parent, texture.level = self, level
+        trim[layer] = texture
+        return texture
+    end
+    local tooltip, currentAtlas
+    function mood:OnEnter() tooltip = self.Texture:GetAtlas() end
+    function mood:OnLeave() tooltip = nil end
+    local function updateHappiness(self)
+        if not currentAtlas then self:Hide(); return end
+        self.Texture:SetAtlas(currentAtlas)
+        self:Show()
+    end
+    mood:RegisterEvent("UNIT_HAPPINESS")
+    mood:SetScript("OnEvent", updateHappiness)
+    frames[#frames+1] = mood
+    local function changeMood(atlas)
+        currentAtlas = atlas
+        fire("UNIT_HAPPINESS", "pet")
+    end
+    changeMood("UI-PetHappiness")
     local labels = widget()
     PetHitIndicator = widget()
     function PetHitIndicator:GetParent() return labels end
@@ -775,26 +803,55 @@ do
     assert(PetFrameFlash.alpha == 0 and PetAttackModeTexture.alpha == 0 and labels.alpha == 0)
     assert(PetFrameHealthBar.alpha == 0 and PetFrameManaBar.alpha == 0)
     assert(PetFrameHappiness.alpha == .8 and PetFrame.AuraFrameContainer.alpha == .8 and PetFrame.alpha == .8)
+    local bg, rim = trim.BACKGROUND, trim.OVERLAY
+    assert(bg and rim, "Missing dark background and rim on PetFrameHappiness")
+    assert(bg.level < 0 and bg.solid[1] < .1 and next(bg.masks) and rim.path == ns.DarkUI.media .. "Rim")
+    for _, atlas in ipairs({ "UI-PetMad", "UI-PetNeutral", "UI-PetHappiness" }) do
+        changeMood(atlas)
+        assert(bg.shown and rim.shown and mood.shown and icon.atlas == atlas)
+        mood:OnEnter()
+        assert(tooltip == atlas and mood.handler == updateHappiness)
+        mood:OnLeave()
+        assert(not tooltip)
+    end
+    changeMood(nil)
+    PetFrame:Update()
+    assert(not mood.shown and rim.parent == mood and bg.parent == mood)
+    changeMood("UI-PetNeutral")
+    for _, scale in ipairs({ .75, 1, 1.4, 2 }) do
+        PetFrame:SetScale(scale)
+        fire("EDIT_MODE_LAYOUTS_UPDATED")
+        -- Both layers must stay inside the stock icon, clear of the bars and aura row.
+        assert(icon.anchor == mood and mood.width == 24 and mood.height == 23)
+        assert(bg.anchor == icon and rim.anchor == icon and not bg.points and not rim.points)
+        assert(bg:GetEffectiveScale() == scale and rim:GetEffectiveScale() == scale)
+        assert(pet.points.RIGHT[3] == -2 and pet.portrait.points.LEFT and icon.atlas == "UI-PetNeutral")
+    end
+    PetFrame:SetScale(1)
+    petName = "Spark"
+    fire("UNIT_PET", "player")
+    assert(pet.name.text == "2 | Spark" and bg.shown and rim.shown)
     hp, petPower = 23, 0
     fire("UNIT_HEALTH", "pet")
     fire("UNIT_DISPLAYPOWER", "pet")
     assert(pet.percent.text == "23%" and not pet.power.shown)
     petName = nil
     fire("UNIT_PET", "player")
-    assert(not pet.shown and PetFrameTexture.alpha == .8)
+    assert(not pet.shown and PetFrameTexture.alpha == .8 and not bg.shown and not rim.shown)
     petName, petPower = "Ember", 50
     fire("PET_UI_UPDATE")
-    assert(pet.shown and pet.name.text == "2 | Ember" and pet.power.shown)
+    assert(pet.shown and pet.name.text == "2 | Ember" and pet.power.shown and bg.shown and rim.shown)
     hp, CurveConstants = originalHP, originalCurve
     fire("UNIT_HEALTH", "pet")
     assert(pet.health.value == originalHP and pet.percent.text == "42%")
     PetFrame.unit = "player"
     PetFrame:Update()
     assert(not pet.shown and labels.alpha == .8 and PetFrameHealthBar.alpha == .8)
+    assert(not bg.shown and not rim.shown)
     PetFrame.unit = "pet"
     fire("UNIT_EXITED_VEHICLE", "player")
     fire("PLAYER_ENTERING_WORLD", false, true)
-    assert(pet.shown and #frames == frameCount)
+    assert(pet.shown and #frames == frameCount and bg.shown and rim.shown)
     toggle("DarkUnitFrames", true)
     toggle("DarkUnitFrames", false)
     assert(pet.shown and PetFrameTexture.alpha == 0)
@@ -806,6 +863,31 @@ do
     PetFrame:Update()
     assert(not pet.shown and PetName.alpha == .8 and PetFrameTexture.alpha == .8)
     assert(PetFrameFlash.alpha == .8 and PetAttackModeTexture.alpha == .8 and labels.alpha == .8)
+    assert(not bg.shown and not rim.shown and mood.shown and icon.atlas == "UI-PetNeutral")
+    assert(icon.alpha == .8 and not next(icon.masks) and icon.anchor == mood)
+    mood:OnEnter()
+    assert(tooltip == "UI-PetNeutral")
+    mood:OnLeave()
+    -- Retail can have no indicator, or a template without a usable texture.
+    PetFrameHappiness = nil
+    toggle("DarkPetFrame", true)
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(pet.shown and not rim.shown)
+    PetFrameHappiness = fixed()
+    PetFrame:Update()
+    assert(pet.shown and not rim.shown)
+    PetFrameHappiness = mood
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    assert(bg.shown and rim.shown and icon.atlas == "UI-PetNeutral")
+    local canUse = ns.CanUseValue
+    ns.CanUseValue = function(value) return value ~= icon end
+    PetFrame:Update()
+    assert(pet.shown and not bg.shown and not rim.shown)
+    ns.CanUseValue = canUse
+    PetFrame:Update()
+    assert(bg.shown and rim.shown)
+    toggle("DarkPetFrame", false)
+    mood:UnregisterAllEvents()
     UnitExists, UnitName, UnitIsPlayer, UnitPowerMax = exists, name, player, powerMax
     hp, CurveConstants = originalHP, originalCurve
 end
