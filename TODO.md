@@ -63,7 +63,7 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] `tests/options.lua` simulerer 11 sprogvarianter, fem klientprofiler og 75, 100, 140 og 200 % UI-skala med anslåede tekstmål. `tests/smoke.lua` dækker bl.a. genåbning, kategoriskift, rulning, slash-kommandoer og den alternative valgknap.
   - [x] De 13 ændrede addon-filer er kopieret til Retail og WoW Forever. Alle 26 kopier matchede projektets filer ved SHA-256-kontrol.
   - [x] Retail — brugeren har bekræftet i spillet, at rettelsen af værktøjstippet på AutoTrack virker. `GameTooltip:SetText` får nu tallet 1 som alpha før flaget for linjeskift. `tests/options.lua` genskabte fejlen før rettelsen og kontrollerer værktøjstip på afkrydsningsfelter og rullemenuer.
-  - [ ] WoW Forever — genstart spillet for at indlæse `Media/OptionsIcons.tga`. Kontrollér det nye vindue og værktøjstippene i spillet.
+  - [x] WoW Forever — brugeren har bekræftet i spillet, at det nye indstillingsvindue virker, og har godkendt udseendet.
   - [ ] Retail og WoW Forever — kontrollér særskilt grafik, alle 15 Dark UI-valg, lange tekster, lydprofil og tastaturvalg. Prøv de tre genveje, flytning, Escape, ændret UI-skala og seneste kategori efter `/reload`.
   - [ ] Classic Era, Anniversary og Mists of Pandaria Classic — kontrollér i spillet, at vinduet kun viser klientens muligheder, at Adventure Recap virker, og at tekster og valg kan læses ved ændret UI-skala.
 
