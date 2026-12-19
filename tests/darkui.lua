@@ -39,10 +39,11 @@ local function widget()
     function w:SetScale(scale) self.scale = scale end
     function w:SetSize(width, height) self.width, self.height = width, height end
     function w:GetTexture() return self.path end
-    function w:SetTexture(path) self.path = path; self.atlas = nil end
+    function w:SetTexture(path) self.path, self.atlas, self.solid = path, nil, nil end
     function w:SetValue(n) self.value = n end
     function w:SetMinMaxValues(_, max) self.max = max end
-    for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetColorTexture", "SetFrameLevel",
+    function w:SetColorTexture(r, g, b) self.path = nil; self.solid = { r, g, b } end
+    for _, key in ipairs({ "SetHeight", "SetAllPoints", "SetFrameLevel",
         "SetJustifyH", "SetShadowOffset", "SetWordWrap", "SetTexCoord" }) do
         w[key] = function() end
     end
@@ -93,6 +94,7 @@ function InCombatLockdown() return combat end
 C_Timer = { After = function(_, fn) fn() end }
 local ns = { ADDON_NAME = "SMoRGsQoL", DB = {}, CanUseValue = function() return true end,
     UpdatePlayerFrameIlvlAnchor = function() end }
+function ns.CanUseTable(value) return type(value) == "table" and ns.CanUseValue(value) end
 for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "PartyLevels.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
     assert(loadfile(file))("SMoRGsQoL", ns)
 end
@@ -252,6 +254,7 @@ function UnitIsPlayer(unit)
     if unit == "focus" then return playerFocus end
     if unit == "focustarget" then return playerFocusTarget end
     if unit == "targettarget" then return playerToT end
+    if unit == "party1" or unit == "party2" then return true end
     return unit == "player" or playerTarget
 end
 function UnitClass(unit)
@@ -337,6 +340,65 @@ checkTint(targetPanel, 1, 1, 0)
 checkTint(totPanel, 1, 1, 1)
 local secret = {}
 ns.CanUseValue = function(value) return value ~= secret end
+do
+    -- Keep the enemy selected while its target joins the party and changes.
+    local oldClass = UnitClass
+    local direct, member = "MAGE", nil
+    function UnitClass(unit)
+        if unit == "targettarget" then return "Class", direct end
+        if unit == "party1" then return "Mage", "MAGE" end
+        return oldClass(unit)
+    end
+    function UnitIsUnit(unit, other)
+        assert(unit == "targettarget")
+        if member == secret then return secret end
+        return member == other
+    end
+    fire("UNIT_TARGET", "target")
+    checkTint(totPanel, .25, .78, .92)
+    direct, member, combat = secret, "party1", true
+    -- Blizzard can supply display-only RGB channels for a restricted class.
+    C_ClassColor = { GetClassColor = function(class)
+        assert(class == secret)
+        return { r = secret, g = secret, b = secret }
+    end }
+    fire("UNIT_TARGET", "target")
+    local bar = totPanel.health
+    assert(bar.color[1] == secret and bar.color[2] == secret and bar.color[3] == secret,
+        "Pass restricted class colors directly to the target-of-target bar")
+    assert(bar.fill.solid[1] == .70 and bar.fill.solid[2] == .70 and bar.fill.solid[3] == .70)
+
+    -- With no native color, use only a readable, confirmed party match.
+    C_ClassColor.GetClassColor = function() return secret end
+    fire("GROUP_ROSTER_UPDATE")
+    checkTint(totPanel, .25, .78, .92)
+    assert(not bar.fill.solid)
+    C_ClassColor, direct = nil, nil
+    member = "party2"
+    fire("UNIT_TARGET", "target")
+    checkTint(totPanel, 1, 1, 1)
+    playerToT, member = false, nil
+    fire("UNIT_TARGET", "target")
+    checkTint(totPanel, 0, 1, 0)
+    playerToT, member, direct = true, secret, secret
+    fire("UNIT_TARGET", "target")
+    assert(bar.fill.path:find("DarkSilver", 1, true), "Never guess a restricted party match")
+    member = "party1"
+    fire("UNIT_TARGET", "target")
+    checkTint(totPanel, .25, .78, .92)
+    combat = false
+    toggle("DarkUnitFrames", false)
+    fire("GROUP_ROSTER_UPDATE")
+    assert(not totPanel.shown, "Roster changes must not reactivate disabled unit frames")
+    toggle("DarkUnitFrames", true)
+    fire("PLAYER_ENTERING_WORLD", false, true)
+    checkTint(totPanel, .25, .78, .92)
+    member, direct = nil, "MAGE"
+    fire("GROUP_ROSTER_UPDATE")
+    checkTint(totPanel, .25, .78, .92)
+    checkTint(targetPanel, 1, 1, 0)
+    UnitClass, UnitIsUnit = oldClass, nil
+end
 classification = "elite"
 fire("PLAYER_TARGET_CHANGED")
 assert(targetPanel.dragon.shown)

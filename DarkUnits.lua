@@ -263,6 +263,28 @@ local function ReadableRGB(r, g, b)
         and type(r) == "number" and type(g) == "number" and type(b) == "number"
 end
 
+local partyUnits = { "player", "party1", "party2", "party3", "party4" }
+local function TargetTargetClassColor()
+    -- An enemy's target can have a restricted class even in our own party.
+    -- Let Blizzard resolve it without indexing a Lua table with a secret.
+    if C_ClassColor and C_ClassColor.GetClassColor then
+        local _, class = UnitClass("targettarget")
+        if not SQOL.CanUseValue(class) then
+            local ok, color = pcall(C_ClassColor.GetClassColor, class)
+            if ok and SQOL.CanUseTable(color) then
+                -- The RGB channels can be passed to the bar even when secret.
+                return color, not ReadableRGB(color.r, color.g, color.b)
+            end
+        end
+    end
+    -- Older clients may only expose the class on the party token.
+    if not UnitIsUnit then return end
+    for _, member in ipairs(partyUnits) do
+        local ok, same = pcall(UnitIsUnit, "targettarget", member)
+        if ok and SQOL.CanUseValue(same) and same then return SQOL.UnitColor(member) end
+    end
+end
+
 local function HealthColor(unit)
     if not UnitIsPlayer then return end
     local player = UnitIsPlayer(unit)
@@ -278,15 +300,24 @@ local function HealthColor(unit)
         end
     end
     local color = SQOL.UnitColor(unit)
+    if not color and player and unit == "targettarget" then
+        local restricted
+        color, restricted = TargetTargetClassColor()
+        if restricted then return color.r, color.g, color.b, true end
+    end
     if color and ReadableRGB(color.r, color.g, color.b) then return color.r, color.g, color.b end
 end
 
 -- Scale all channels equally to preserve the hue and soften bright HDR fills.
 local healthBrightness = .70
 local function UpdateHealthColor(panel, unit, nativeColor)
-    local r, g, b = HealthColor(unit)
+    local r, g, b, restricted = HealthColor(unit)
     local fill = panel.health:GetStatusBarTexture()
-    if r then
+    if restricted then
+        -- Dim the texture instead of doing arithmetic on display-only channels.
+        fill:SetColorTexture(healthBrightness, healthBrightness, healthBrightness, 1)
+        panel.health:SetStatusBarColor(r, g, b)
+    elseif r then
         fill:SetTexture("Interface\\Buttons\\WHITE8X8")
         panel.health:SetStatusBarColor(r * healthBrightness, g * healthBrightness, b * healthBrightness)
     else
@@ -393,6 +424,8 @@ events:SetScript("OnEvent", function(_, event, unit)
         UpdateUnit("focustarget")
     elseif event == "UNIT_TARGET" then
         UpdateUnit(unit .. "target")
+    elseif event == "GROUP_ROSTER_UPDATE" then
+        UpdateUnit("targettarget")
     elseif colorEvents[event] or event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
         ScheduleHealthColors()
     elseif skins[unit] and UnitExists(unit) then
@@ -432,6 +465,7 @@ function UI.styles.DarkUnitFrames(on)
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
+            events:RegisterEvent("GROUP_ROSTER_UPDATE")
             for event in pairs(colorEvents) do events:RegisterUnitEvent(event, unpack(colorUnits)) end
             events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
             events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")

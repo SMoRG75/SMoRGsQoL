@@ -12,9 +12,11 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] Brugeren har godkendt resultatet i spillet. Skærmbilledet viser firkantede spiller- og målportrætter og sølvdragen ved målet. De enkelte målskift, `/reload` og deaktivering er ikke bekræftet særskilt for begge klienter.
   - Se [de mørke rammer](output/dark-ui/01-party.png) og [Blizzards elitedrage](output/dark-ui/02-elite.png).
 
-- [ ] **2. Klassefarve på Target of Target i en gruppe**
-  - [Leopold vises med grå bjælke i gruppen](output/dark-ui/01-party.png). Når målets mål er en spiller, skal den lille ramme bruge spillerens klassefarve som [i solo](output/dark-ui/04-solo.png).
-  - Kontrollér samme mål før, under og efter gruppen. Skift også mellem gruppemedlemmer og en NPC, mens det primære mål er uændret. Bevar NPC-farver og håndtering af beskyttede værdier.
+- [x] **2. Klassefarve på Target of Target i en gruppe**
+  - Før rettelsen havde [Leopold en grå bjælke i gruppen](output/dark-ui/01-party.png), mens [klassefarven virkede i solo](output/dark-ui/04-solo.png).
+  - [x] `DarkUnits.lua` opdaterer den lille ramme ved gruppeændringer. Ved beskyttet klasse bruges Blizzards farve direkte. Hvis farven mangler, bruges klassefarven fra en bekræftet spiller i gruppen. Uden en sikker farve forbliver bjælken sølvgrå.
+  - [x] `tests/darkui.lua` simulerer gruppeskift, skift mellem to spillere og en NPC med samme primære mål, beskyttede værdier, genindlæsning og deaktivering.
+  - [x] Brugeren har bekræftet i spillet, at klassefarven virker i en gruppe. Klient og enkelte testscenarier er ikke angivet.
 
 - [ ] **3. Centrér kampsværdene i spillerammen**
   - Flyt [de krydsede sværd](output/dark-ui/03-combat.png) fra den nederste kant til midten af rammen. Hold navn, procent og ressourcebjælker læselige. Kontrollér skift mellem kamp, normal tilstand og hvile (Zzz).
