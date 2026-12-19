@@ -160,19 +160,29 @@ fire("PLAYER_TARGET_CHANGED")
 assert(targetPanel.shown and targetPanel.name.text == "2 | New")
 assert(targetPanel.power.shown and targetPanel.power.value == 10)
 assert(targetPanel.power.points.BOTTOMLEFT and targetPanel.power.points.BOTTOMRIGHT)
-local playerTarget, targetClass = true, "PRIEST"
-function UnitIsPlayer(unit) return unit == "player" or playerTarget end
-function UnitClass(unit) return "Class", unit == "player" and "PRIEST" or targetClass end
+local playerTarget, targetClass, playerToT = true, "PRIEST", true
+function UnitIsPlayer(unit)
+    if unit == "targettarget" then return playerToT end
+    return unit == "player" or playerTarget
+end
+function UnitClass(unit) return "Class", unit == "target" and targetClass or "PRIEST" end
 RAID_CLASS_COLORS = { PRIEST = { r = 1, g = 1, b = 1 }, MAGE = { r = .25, g = .78, b = .92 } }
 local function checkTint(frame, r, g, b)
     local color = frame.health.color
     assert(frame.health.fill.path:find("WHITE8X8", 1, true))
     assert(color[1] == r * .70 and color[2] == g * .70 and color[3] == b * .70)
 end
-function UnitSelectionColor() return 1, 1, 0 end
+function UnitSelectionColor(unit)
+    if unit == "targettarget" then return 0, 1, 0 end
+    return 1, 1, 0
+end
 local colorBar = { GetStatusBarColor = function() return .85, .1, .2 end }
 local plate = { UnitFrame = { HealthBarsContainer = { healthBar = colorBar } } }
-C_NamePlate = { GetNamePlateForUnit = function() return plate end }
+local totPlate = { UnitFrame = { healthBar = { GetStatusBarColor = function() return .1, .6, .3 end } } }
+C_NamePlate = { GetNamePlateForUnit = function(unit)
+    if unit == "targettarget" then return totPlate end
+    return plate
+end }
 fire("EDIT_MODE_LAYOUTS_UPDATED")
 checkTint(panel, 1, 1, 1)
 checkTint(targetPanel, 1, 1, 1)
@@ -181,12 +191,26 @@ targetClass = "MAGE"
 fire("PLAYER_TARGET_CHANGED")
 checkTint(targetPanel, .25, .78, .92)
 checkTint(panel, 1, 1, 1)
+checkTint(totPanel, 1, 1, 1)
+assert(focusTarget.health.fill.path:find("DarkSilver", 1, true))
+-- Only the target's target changes. Its plate and selection color are independent.
+playerToT = false
+fire("UNIT_TARGET", "target")
+checkTint(totPanel, .1, .6, .3)
+checkTint(targetPanel, .25, .78, .92)
+totPlate = nil
+fire("NAME_PLATE_UNIT_REMOVED", "nameplate2")
+checkTint(totPanel, 0, 1, 0)
+playerToT = true
+fire("UNIT_TARGET", "target")
+checkTint(totPanel, 1, 1, 1)
 playerTarget = false
 fire("UNIT_FACTION", "target")
 checkTint(targetPanel, .85, .1, .2)
 function plate:IsForbidden() return true end
 fire("NAME_PLATE_UNIT_REMOVED", "nameplate1")
 checkTint(targetPanel, 1, 1, 0)
+checkTint(totPanel, 1, 1, 1)
 local secret = {}
 ns.CanUseValue = function(value) return value ~= secret end
 playerTarget = secret

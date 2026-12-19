@@ -9,6 +9,8 @@ De mørke udseender under **Interface** og **Reputation & XP** er slået fra som
 - [ ] Retail — kontrollér de oprindelige fem udseender.
 - [x] Brugeren har bekræftet, at castbar, taskebar, mikromenu, targetfarver og løft af skadetal virker. Klienten er ikke angivet.
 - [x] Brugeren har godkendt de dæmpede farver på spillerens og målets helbredsbjælker.
+- [x] Brugeren har bekræftet i spillet, at Target of Target nu viser den rigtige farve.
+- [ ] Kontrollér i spillet, at Target of Target skifter farve, når målet vælger en NPC. Skiftet er dækket af Lua-testen.
 - [ ] Begge klienter — prøv castbar med Smite, kanalisering og afbrydelse. Kontrollér tasker, tæller og mikromenu i Edit Mode og efter deaktivering.
 - [ ] Begge klienter — sammenlign targets helbredsbjælke med en spillers klassefarve og venlige, neutrale og fjendtlige NPC'ers navneplader.
 - [ ] Begge klienter — prøv `/sqol damageheight` på normale og kritiske træffere, efter `/reload` og ved deaktivering.

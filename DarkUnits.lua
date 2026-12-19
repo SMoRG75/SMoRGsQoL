@@ -161,8 +161,8 @@ end
 
 -- Prefer the actual NPC plate, including tap and threat colors. Blizzard may
 -- hide the plate or restrict its data in instances, so never require access.
-local function PlateColor()
-    local plate = C_NamePlate.GetNamePlateForUnit("target")
+local function PlateColor(unit)
+    local plate = C_NamePlate.GetNamePlateForUnit(unit)
     if not plate or (plate.IsForbidden and plate:IsForbidden()) then return end
     local frame = plate.UnitFrame or plate.unitFrame
     if not frame or (frame.IsForbidden and frame:IsForbidden()) then return end
@@ -180,13 +180,13 @@ local function HealthColor(unit)
     if not UnitIsPlayer then return end
     local player = UnitIsPlayer(unit)
     if not SQOL.CanUseValue(player) then return end
-    if unit == "target" and not player then
+    if not player and unit ~= "player" then
         if C_NamePlate and C_NamePlate.GetNamePlateForUnit then
-            local ok, r, g, b = pcall(PlateColor)
+            local ok, r, g, b = pcall(PlateColor, unit)
             if ok and ReadableRGB(r, g, b) then return r, g, b end
         end
         if UnitSelectionColor then
-            local r, g, b = UnitSelectionColor("target")
+            local r, g, b = UnitSelectionColor(unit)
             if ReadableRGB(r, g, b) then return r, g, b end
         end
     end
@@ -230,7 +230,9 @@ local function UpdateUnit(unit)
     end
     UpdateHealth(panel, unit)
     UpdatePower(panel, unit)
-    if unit == "player" or unit == "target" then UpdateHealthColor(panel, unit) end
+    if unit == "player" or unit == "target" or unit == "targettarget" then
+        UpdateHealthColor(panel, unit)
+    end
     panel:Show()
 end
 
@@ -245,12 +247,14 @@ local healthEvents = { UNIT_HEALTH = true, UNIT_MAXHEALTH = true }
 local powerEvents = { UNIT_POWER_UPDATE = true, UNIT_MAXPOWER = true, UNIT_DISPLAYPOWER = true }
 local colorEvents = { UNIT_FACTION = true, UNIT_FLAGS = true, UNIT_THREAT_SITUATION_UPDATE = true }
 local colorQueued = false
-local function ScheduleTargetColor()
+local function ScheduleTargetColors()
     if colorQueued then return end
     colorQueued = true
     C_Timer.After(0, function()
         colorQueued = false
-        if enabled and skins.target and UnitExists("target") then UpdateHealthColor(skins.target, "target") end
+        if not enabled then return end
+        if skins.target and UnitExists("target") then UpdateHealthColor(skins.target, "target") end
+        if skins.targettarget and UnitExists("targettarget") then UpdateHealthColor(skins.targettarget, "targettarget") end
     end)
 end
 local function Register(event)
@@ -268,7 +272,7 @@ events:SetScript("OnEvent", function(_, event, unit)
     elseif event == "UNIT_TARGET" then
         UpdateUnit(unit .. "target")
     elseif colorEvents[event] or event == "NAME_PLATE_UNIT_ADDED" or event == "NAME_PLATE_UNIT_REMOVED" then
-        ScheduleTargetColor()
+        ScheduleTargetColors()
     elseif skins[unit] and UnitExists(unit) then
         if healthEvents[event] then
             UpdateHealth(skins[unit], unit)
@@ -305,7 +309,7 @@ function UI.styles.DarkUnitFrames(on)
             events:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
             events:RegisterEvent("PLAYER_TARGET_CHANGED")
             events:RegisterEvent("PLAYER_FOCUS_CHANGED")
-            for event in pairs(colorEvents) do events:RegisterUnitEvent(event, "target") end
+            for event in pairs(colorEvents) do events:RegisterUnitEvent(event, "target", "targettarget") end
             events:RegisterEvent("NAME_PLATE_UNIT_ADDED")
             events:RegisterEvent("NAME_PLATE_UNIT_REMOVED")
             for _, event in ipairs({ "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE" }) do
