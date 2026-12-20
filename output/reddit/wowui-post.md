@@ -35,7 +35,7 @@ All settings are in one options window (LDB/Bazooka/Titan Panel, the addon compa
 
 Works on Retail and WoW Forever.
 
-- CurseForge: https://www.curseforge.com/wow/addons/smorgsqol
+- CurseForge: https://www.curseforge.com/wow/addons/smorgs-qol
 - Wago: https://addons.wago.io/addons/5NRgMx63
 - WoWInterface: https://www.wowinterface.com/downloads/info27251
 - GitHub (MIT): https://github.com/SMoRG75/SMoRGsQoL

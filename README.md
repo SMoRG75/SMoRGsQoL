@@ -97,7 +97,7 @@ Open the options window from:
 
 The addon follows your game language: English, German, French, Spanish, Brazilian Portuguese, Italian, Russian, Korean, and Simplified and Traditional Chinese. The voice lines are always in English.
 
-⚠️ The translations have not been checked by native speakers yet. If something reads oddly, please suggest a better wording on [CurseForge](https://www.curseforge.com/wow/addons/smorgsqol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).
+⚠️ The translations have not been checked by native speakers yet. If something reads oddly, please suggest a better wording on [CurseForge](https://www.curseforge.com/wow/addons/smorgs-qol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).
 
 ## Contributors
 
@@ -106,4 +106,4 @@ The addon follows your game language: English, German, French, Spanish, Brazilia
 
 ## Support
 
-SMoRG's QoL is free and always will be. If you'd like to say thanks, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/SMoRG75). Bug reports and ideas are just as welcome on [CurseForge](https://www.curseforge.com/wow/addons/smorgsqol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).
+SMoRG's QoL is free and always will be. If you'd like to say thanks, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/SMoRG75). Bug reports and ideas are just as welcome on [CurseForge](https://www.curseforge.com/wow/addons/smorgs-qol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).

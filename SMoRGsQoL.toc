@@ -22,7 +22,7 @@
 ## X-Category: Quests & Leveling
 ## X-License: MIT
 ## X-Website: https://github.com/SMoRG75/SMoRGsQoL
-## X-Feedback: https://www.curseforge.com/wow/addons/smorgsqol
+## X-Feedback: https://www.curseforge.com/wow/addons/smorgs-qol
 ## X-Localizations: enUS, deDE, esES, esMX, frFR, itIT, koKR, ptBR, ruRU, zhCN, zhTW
 ## AddonCompartmentFunc: SMoRGsQoL_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: SMoRGsQoL_OnAddonCompartmentEnter
