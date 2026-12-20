@@ -99,6 +99,11 @@ The addon follows your game language: English, German, French, Spanish, Brazilia
 
 ⚠️ The translations have not been checked by native speakers yet. If something reads oddly, please suggest a better wording on [CurseForge](https://www.curseforge.com/wow/addons/smorgsqol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).
 
+## Contributors
+
+- **[SMoRG75](https://github.com/SMoRG75)** created and maintains the addon, leads its design and tests it in game.
+- **[OpenAI Codex](https://github.com/codex)** contributed to version 2.0.0 as an AI coding assistant, helping build the new interface, write automated tests and prepare the release.
+
 ## Support
 
 SMoRG's QoL is free and always will be. If you'd like to say thanks, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/SMoRG75). Bug reports and ideas are just as welcome on [CurseForge](https://www.curseforge.com/wow/addons/smorgsqol) or [GitHub](https://github.com/SMoRG75/SMoRGsQoL/issues).
