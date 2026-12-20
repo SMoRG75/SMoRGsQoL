@@ -44,18 +44,22 @@ local function widget()
     end
     function w:GetValue() return self.value end
     function w:GetPoint() return 'CENTER', nil, 'CENTER', 0, 0 end
-    for _, method in ipairs({ 'SetSize', 'SetPoint', 'ClearAllPoints', 'SetWidth', 'SetDrawLayer',
+    for _, method in ipairs({ 'SetPoint', 'ClearAllPoints', 'SetWidth', 'SetDrawLayer',
         'SetFrameStrata', 'SetJustifyH', 'SetWordWrap', 'SetMaxLines', 'SetTextColor',
         'SetTexture', 'SetBlendMode', 'SetAlpha', 'SetAllPoints', 'EnableMouse', 'SetVertexColor',
         'SetFading', 'SetTimeVisible', 'SetFadeDuration', 'SetMaxLines',
         'SetInsertMode', 'SetSpacing', 'AddMessage', 'SetToplevel', 'SetClampedToScreen',
         'SetMovable', 'RegisterForDrag', 'StartMoving', 'StopMovingOrSizing', 'SetHitRectInsets',
-        'SetFontObject', 'SetColorTexture', 'SetHeight', 'SetOwner', 'SetTexCoord', 'SetShadowOffset',
+        'SetFontObject', 'SetColorTexture', 'SetOwner', 'SetTexCoord', 'SetShadowOffset',
         'SetBackdrop', 'SetBackdropColor', 'SetBackdropBorderColor', 'SetAutoFocus',
         'SetBlinkSpeed', 'HighlightText', 'SetFocus', 'ClearFocus', 'SetFrameLevel', 'SetNonSpaceWrap',
         'EnableMouseWheel', 'SetOrientation', 'SetThumbTexture', 'SetScale' }) do
         w[method] = function() end
     end
+    function w:SetSize(width, height) self.width, self.height = width, height end
+    function w:SetHeight(height) self.height = height end
+    function w:GetWidth() return self.width or 1280 end
+    function w:GetHeight() return self.height or 768 end
     function w:IsMouseOver() return self.mouseOver == true end
     function w:EnableKeyboard(value) self.keyboard = value end
     return w
@@ -290,7 +294,6 @@ local popup = SQOL_OptionsPopup
 assert(popup.current.section.id == 'quests')
 do
     local originalHeight, originalWidth = UIParent.GetHeight, UIParent.GetWidth
-    function popup:SetSize(width, height) self.width, self.height = width, height end
     function popup:SetScale(scale) self.scale = scale end
     for _, factor in ipairs({ .75, 1, 1.4, 2 }) do
         function UIParent:GetHeight() return 768 / factor end

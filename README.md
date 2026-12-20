@@ -81,7 +81,7 @@ The quest sounds and most features work everywhere. A few need Retail-only parts
 
 Choose a category on the left. The window remembers its position and the last category you selected, even after a reload or a change of language. Only categories and options supported by your client appear. If a page needs more room, use the mouse wheel or drag the scrollbar. The shortcuts at the bottom stay visible.
 
-On Retail and WoW Forever, the shortcuts open **Characters Summary**, **Move floating text** and **Adventure Recap**. Classic clients offer **Adventure Recap**. After installing the redesigned window, restart the game once to load the new icons.
+On Retail and WoW Forever, the shortcuts open **Characters Summary**, **Move floating text** and **Adventure Recap**. Classic clients offer **Adventure Recap**. In either summary, choose **Back to settings** to return to the same category and scroll position. Escape or the close button closes the window. Restart the game once after updating to load the shared window code and icons.
 
 Open the options window from:
 - 🧩 a **LibDataBroker display** such as Bazooka or Titan Panel,

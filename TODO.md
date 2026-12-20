@@ -63,6 +63,7 @@ Start en ny chat med fx *“Læs AGENTS.md og TODO.md. Arbejd kun med punkt 1 un
   - [x] Retail — brugeren har bekræftet i spillet, at rettelsen af værktøjstippet på AutoTrack virker. `GameTooltip:SetText` får nu tallet 1 som alpha før flaget for linjeskift. `tests/options.lua` genskabte fejlen før rettelsen og kontrollerer værktøjstip på afkrydsningsfelter og rullemenuer.
   - [x] WoW Forever — brugeren har bekræftet i spillet, at det nye indstillingsvindue virker, og har godkendt udseendet.
   - [x] Brugeren har bekræftet, at den synkroniserede version fra `1f0ab1a` virker i Retail, WoW Forever, Classic Era, Anniversary og Mists of Pandaria Classic. De enkelte indstillinger, sprog og UI-skalaer er ikke bekræftet særskilt.
+  - [x] Retail og WoW Forever — brugeren har afprøvet Characters Summary og Adventure Recap i spillet og godkendt funktionen og det fælles udseende. `tests/options.lua` simulerer, at **Back to settings** vender tilbage til samme kategori og rulleposition fra begge vinduer.
 
 Ved kodeændringer skal det være muligt at slå det mørke udseende fra igen. Brug `SQOL.CanUseValue()` og `SQOL.CanUseTable()` fra `Core.lua` ved beskyttede værdier. Skeln mellem Lua-test og afprøvning i Retail eller WoW Forever, også efter `/reload`.
 

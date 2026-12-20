@@ -114,7 +114,7 @@ C_Timer = { After = function(_, fn) fn() end }
 local ns = { ADDON_NAME = "SMoRGsQoL", DB = {}, CanUseValue = function() return true end,
     UpdatePlayerFrameIlvlAnchor = function() end }
 function ns.CanUseTable(value) return type(value) == "table" and ns.CanUseValue(value) end
-for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "PartyLevels.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
+for _, file in ipairs({ "Locales/Locales.lua", "VisualTweaks.lua", "PartyLevels.lua", "WindowStyle.lua", "DarkUI.lua", "DarkUnits.lua", "DarkPanels.lua", "StatusBarProgress.lua" }) do
     assert(loadfile(file))("SMoRGsQoL", ns)
 end
 local function toggle(key, on)

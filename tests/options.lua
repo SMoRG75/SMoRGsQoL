@@ -10,7 +10,8 @@ for _, name in ipairs({ "SetColorTexture", "SetTextColor", "SetVertexColor", "Se
     "SetTexCoord", "SetWordWrap", "SetNonSpaceWrap", "SetFrameLevel", "EnableMouse", "SetAlpha",
     "SetFrameStrata", "SetToplevel", "SetClampedToScreen", "SetMovable", "RegisterForDrag",
     "StartMoving", "RegisterEvent", "SetAllPoints", "ClearAllPoints", "SetScrollChild", "SetThumbTexture",
-    "SetOrientation", "EnableMouseWheel", "SetMinMaxValues", "SetValue", "SetVerticalScroll" }) do
+    "SetOrientation", "EnableMouseWheel", "SetMinMaxValues", "SetVerticalScroll", "RegisterForClicks",
+    "SetStatusBarColor", "SetStatusBarTexture" }) do
     methods[name] = noop
 end
 methods.CreateTexture = widget
@@ -25,6 +26,11 @@ function methods:SetSize(w, h) self.width, self.height = w, h end
 function methods:SetScale(scale) self.scale = scale end
 function methods:GetWidth() return self.width end
 function methods:GetHeight() return self.height end
+function methods:SetValue(value)
+    self.value = value
+    if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, value) end
+end
+function methods:GetValue() return self.value end
 function methods:SetChecked(value) self.checked = value end
 function methods:SetShown(shown) self.shown = shown end
 function methods:IsShown() return self.shown end
@@ -32,7 +38,8 @@ function methods:Show() self.shown = true end
 function methods:Hide() self.shown = false end
 function methods:SetText(text) self.text = text end
 function methods:GetStringWidth()
-    local _, characters = self.text:gsub("[^\128-\191]", "")
+    local text = tostring(self.text):gsub("|T.-|t", "  "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    local _, characters = text:gsub("[^\128-\191]", "")
     return characters * 10
 end
 function methods:GetStringHeight()
@@ -57,6 +64,7 @@ function CreateFrame(kind, name, parent)
     return frame
 end
 
+function time() return 100 end
 UIParent = widget()
 GameTooltip = widget()
 function GameTooltip:SetOwner(owner) self.owner = owner end
@@ -91,6 +99,18 @@ local function checkPopup(locale, project)
     loadModule("Locales/Locales")
     if locale ~= "enUS" then loadModule("Locales/" .. (locale == "esMX" and "esES" or locale)) end
     loadModule("Core")
+    loadModule("WindowStyle")
+    loadModule("SessionRecap")
+    loadModule("RestedXP")
+    if not sqol.IsClassic then
+        local events = frames[#frames]
+        SQOL_AltsDB = { version = 2, chars = {} }
+        for i = 1, 15 do
+            SQOL_AltsDB.chars[i] = { name = "Very Long Character Name " .. i, level = 22,
+                time = 0, maxXP = 8000, rested = i * 100, resting = true, money = i * 100000 }
+        end
+        events.scripts.OnEvent(events, "PLAYER_LOGIN")
+    end
     loadModule("DarkUI")
     function sqol.IsSquareMinimapSupported() return not sqol.IsClassic end
     loadModule("Options")
@@ -98,7 +118,11 @@ local function checkPopup(locale, project)
     sqol.DB = { PopupCategory = "dark", DarkBuffs = true, QuestAutomationKey = "CONTROL" }
     function sqol.SetOption(key, value) sqol.DB[key] = value end
     UIParent:SetSize(1280, 768)
-    sqol.OptionsPopup_Open()
+    sqol.Recap_EnteringWorld(true, false)
+    -- Direct /sqol recap before the settings window has ever been built.
+    sqol.Recap_Command("last")
+    SQOL_AdventureRecap.backButton.scripts.OnClick()
+    assert(not SQOL_AdventureRecap.shown and SQOL_OptionsPopup.shown)
     local popup = SQOL_OptionsPopup
     assert(popup.current.section.id == (sqol.IsClassic and "quests" or "dark"))
     assert((popup.moveButton == nil) == sqol.IsClassic)
@@ -155,6 +179,37 @@ local function checkPopup(locale, project)
             assert(popup.bar.shown == (page.height > popup.viewHeight))
             assert(-page.button.y + page.button.height < popup.height - popup.footer)
         end
+        pages.quests.button.scripts.OnClick()
+        local offset = math.min(52, popup.range)
+        popup.bar:SetValue(offset)
+        local function checkReturn(frame)
+            assert(frame.shown and not popup.shown)
+            assert(frame.width * frame.scale <= UIParent.width and frame.height * frame.scale <= UIParent.height)
+            frame.backButton.scripts.OnClick()
+            assert(not frame.shown and popup.shown and popup.current == pages.quests)
+            assert(popup.bar:GetValue() == offset, "Back must restore scroll position")
+        end
+        popup.recapButton.scripts.OnClick()
+        local recap = SQOL_AdventureRecap
+        assert(recap.actions[1].indicator.shown)
+        recap.actions[3].scripts.OnClick()
+        assert(recap.values[1].text == "18" and recap.actions[3].indicator.shown)
+        checkReturn(recap)
+        if sqol.IsClassic then
+            assert(not popup.charactersButton)
+        else
+            popup.charactersButton.scripts.OnClick()
+            local summary = SQOL_RestedXP
+            assert(summary.more.shown and #summary.rows == 12)
+            assert(summary.rows[1].height > 30, "Long names must wrap")
+            for i = 2, #summary.rows do
+                assert(-summary.rows[i].y >= -summary.rows[i - 1].y + summary.rows[i - 1].height)
+            end
+            assert(-summary.rows[12].y + summary.rows[12].height <= summary.height - summary.footer)
+            summary.scripts.OnMouseWheel(summary, -1)
+            assert(summary.rows[1].item.key == 14)
+            checkReturn(SQOL_RestedXP)
+        end
     end
 end
 
@@ -162,4 +217,4 @@ for _, locale in ipairs({ "enUS", "deDE", "esES", "esMX", "frFR", "itIT", "koKR"
     for _, project in ipairs({ 1, 18, 2, 5, 19 }) do checkPopup(locale, project) end
 end
 assert(wrapped and stacked, "Exercise both wrapped rows and stacked dropdowns")
-print("PASS: options layout, 11 locales, 5 client profiles, 4 UI scales and saved category")
+print("PASS: settings and summary windows, back navigation, 11 locales, 5 client profiles and 4 UI scales")

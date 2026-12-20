@@ -176,74 +176,76 @@ local function number(value)
     return string.format("%.0f", value)
 end
 
-local function text(parent, template, x, y, width, height)
-    local label = parent:CreateFontString(nil, "OVERLAY", template)
-    label:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    label:SetSize(width, height)
-    label:SetJustifyH("LEFT")
-    return label
-end
-
-local function button(parent, label, x, callback)
-    local control = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    control:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", x, 16)
-    control:SetSize(144, 26)
-    control:SetText(label)
-    control:SetScript("OnClick", callback)
-    return control
-end
+local Window = SQOL.Window
+local WIDTH, PAD = 552, 20
+local INNER = WIDTH - 2 * PAD
 
 local function createWindow()
-    local frame = CreateFrame("Frame", "SQOL_AdventureRecap", UIParent, "BackdropTemplate")
-    frame:Hide()
-    frame:SetSize(500, 472)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    frame:SetBackdropColor(0.025, 0.045, 0.04, 0.97)
-    frame:SetBackdropBorderColor(0.28, 0.60, 0.43, 1)
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
+    local frame = Window.Create("SQOL_AdventureRecap", WIDTH, L["Adventure Recap"], function(self)
         self:StopMovingOrSizing()
         local point, _, relativePoint, x, y = self:GetPoint(1)
-        recapDB.position = { point, relativePoint, x, y }
+        if SQOL.CanUseValue(x) and SQOL.CanUseValue(y) then
+            recapDB.position = { point, relativePoint, x, y }
+        end
     end)
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
-    close:SetScript("OnClick", function() frame:Hide() end)
-    local title = text(frame, "GameFontNormalLarge", 24, -22, 440, 28)
-    title:SetText(L["Your Adventure"])
-    frame.subtitle = text(frame, "GameFontHighlightSmall", 24, -54, 452, 32)
-    frame.values = {}
+
+    local actions = {}
+    local function sessionButton(mode, label, command)
+        local button = CreateFrame("Button", nil, frame)
+        button.label = Window.Label(button, label, nil, "GameFontNormal", Window.gold)
+        button.mode = mode
+        button:SetScript("OnClick", function() SQOL.Recap_Command(command) end)
+        button.indicator = Window.Fill(button, "ARTWORK", 1, .76, .35)
+        button.indicator:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 5, 1)
+        button.indicator:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -5, 1)
+        button.indicator:SetHeight(2)
+        actions[#actions + 1] = button
+    end
+    sessionButton("current", L["Current session"], "")
+    sessionButton("last", L["Previous session"], "last")
+    sessionButton("test", L["Preview"], "test")
+    frame.actions = actions
+    Window.Actions(frame, actions)
+    Window.Background(frame)
+
+    local title = Window.Label(frame, L["Your Adventure"], 212, "GameFontNormal", Window.gold)
+    title:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -Window.header - 16)
+    frame.subtitle = Window.Label(frame, "", INNER - 224, "GameFontHighlightSmall", Window.silver)
+    frame.subtitle:SetJustifyH("RIGHT")
+    frame.subtitle:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -Window.header - 16)
+    local top = Window.header + 30 + Window.Height(title)
+    for _, mode in ipairs({ L["Current session"], L["Previous session"], L["Preview — sample data"] }) do
+        frame.subtitle:SetText(mode)
+        top = math.max(top, Window.header + 30 + Window.Height(frame.subtitle))
+    end
+
     local labels = { L["Quests completed"], L["World quests (included)"],
         L["Reputation gained"], L["Session time"] }
+    local captions, captionHeight = {}, 0
+    local cellWidth = (INNER - 12) / 2
     for i, label in ipairs(labels) do
-        local x = 24 + ((i - 1) % 2) * 232
-        local y = -98 - math.floor((i - 1) / 2) * 90
-        local background = frame:CreateTexture(nil, "BACKGROUND")
-        background:SetPoint("TOPLEFT", frame, "TOPLEFT", x, y)
-        background:SetSize(220, 78)
-        background:SetColorTexture(0.10, 0.22, 0.16, 0.7)
-        local caption = text(frame, "GameFontHighlightSmall", x + 12, y - 10, 196, 24)
-        caption:SetText(label)
-        local value = text(frame, "GameFontNormalLarge", x + 12, y - 38, 196, 28)
-        value:SetTextColor(0.45, 1, 0.66)
+        captions[i] = Window.Label(frame, label, cellWidth - 28, "GameFontHighlightSmall", Window.silver)
+        captionHeight = math.max(captionHeight, Window.Height(captions[i]))
+    end
+    frame.values = {}
+    local cellHeight = captionHeight + 54
+    for i, caption in ipairs(captions) do
+        local x = PAD + ((i - 1) % 2) * (cellWidth + 12)
+        local y = top + math.floor((i - 1) / 2) * (cellHeight + 12)
+        local background = Window.Fill(frame, "BORDER", .15, .175, .215)
+        background:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -y)
+        background:SetSize(cellWidth, cellHeight)
+        caption:SetPoint("TOPLEFT", background, "TOPLEFT", 14, -12)
+        local value = Window.Label(frame, "", cellWidth - 28, "GameFontNormalLarge", Window.gold)
+        value:SetPoint("TOPLEFT", background, "TOPLEFT", 14, -captionHeight - 18)
         frame.values[i] = value
     end
-    frame.highlights = text(frame, "GameFontHighlight", 24, -286, 452, 60)
-    frame.notice = text(frame, "GameFontHighlightSmall", 24, -354, 452, 66)
-    frame.notice:SetTextColor(0.85, 0.80, 0.65)
-    button(frame, L["Current session"], 24, function() SQOL.Recap_Command("") end)
-    button(frame, L["Previous session"], 178, function() SQOL.Recap_Command("last") end)
-    button(frame, L["Preview"], 332, function() SQOL.Recap_Command("test") end)
+    frame.textTop = top + 2 * cellHeight + 30
+    frame.highlights = Window.Label(frame, "", INNER)
+    frame.highlights:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD, -frame.textTop)
+    frame.notice = Window.Label(frame, "", INNER, "GameFontHighlightSmall", Window.silver)
+    frame.notice:SetPoint("TOPLEFT", frame.highlights, "BOTTOMLEFT", 0, -10)
     -- Update the clock once per second only while the live recap is visible.
-    -- Tracking itself has no timers or OnUpdate handler.
     frame:SetScript("OnUpdate", function(self, elapsed)
         self.refreshElapsed = (self.refreshElapsed or 0) + elapsed
         if self.refreshElapsed >= 1 then
@@ -251,10 +253,19 @@ local function createWindow()
             if view == "current" then refreshWindow() end
         end
     end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, "SQOL_AdventureRecap")
-    end
     return frame
+end
+
+local function setSummaryText(highlights, notice)
+    window.highlights:SetText(highlights)
+    window.notice:SetText(notice)
+    local lines = Window.Height(window.highlights)
+    if notice ~= "" then lines = lines + 10 + Window.Height(window.notice) end
+    local height = window.textTop + math.max(42, lines) + 18 + window.footer
+    if window:GetHeight() ~= height then
+        window:SetHeight(height)
+        Window.Fit(window)
+    end
 end
 
 refreshWindow = function()
@@ -269,12 +280,11 @@ refreshWindow = function()
         summary = SQOL.Recap_GetSummary(view == "last")
         if view == "last" then mode = L["Previous session"] end
     end
-    window.subtitle:SetText("SMoRG's QoL · " .. L["Adventure Recap"] .. "\n" .. mode)
+    window.subtitle:SetText(mode)
     if not summary then
         for _, value in ipairs(window.values) do value:SetText("—") end
-        window.highlights:SetText(view == "last" and L["No previous session recorded."]
-            or L["Enable Adventure Recap to start recording this character's session."])
-        window.notice:SetText("")
+        setSummaryText(view == "last" and L["No previous session recorded."]
+            or L["Enable Adventure Recap to start recording this character's session."], "")
         return
     end
     window.values[1]:SetText(number(summary.quests))
@@ -285,7 +295,6 @@ refreshWindow = function()
     if summary.topFaction then
         highlights[#highlights + 1] = string.format(L["Most active faction: %s (+%d)"], summary.topFaction, summary.topAmount)
     end
-    window.highlights:SetText(table.concat(highlights, "\n"))
     local notices = {}
     if view == "current" and not tracking() then notices[#notices + 1] = L["Recording paused."] end
     if summary.reputationIncomplete then
@@ -294,14 +303,18 @@ refreshWindow = function()
     if summary.worldQuestsIncomplete then
         notices[#notices + 1] = L["World quest count is a minimum; some quest types could not be identified."]
     end
-    window.notice:SetText(table.concat(notices, "\n"))
+    setSummaryText(table.concat(highlights, "\n"), table.concat(notices, "\n"))
 end
 
 local function showWindow(mode)
     if not initialized then return end
     view = mode
     if not window then window = createWindow() end
+    for _, button in ipairs(window.actions) do
+        button.indicator:SetShown(button.mode == mode)
+    end
     if not window:IsShown() then
+        Window.Fit(window)
         window:ClearAllPoints()
         local pos = recapDB.position
         local points = { CENTER = true, TOP = true, BOTTOM = true, LEFT = true, RIGHT = true,

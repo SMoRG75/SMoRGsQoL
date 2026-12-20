@@ -1,62 +1,16 @@
 -- The launcher, Settings page and /sqol config share this movable dialog.
-local ADDON_NAME, SQOL = ...
+local _, SQOL = ...
 local L = SQOL.L
 local NAME = "SQOL_OptionsPopup"
-local MEDIA = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\"
-local WIDTH, SIDE, HEADER = 768, 188, 62
+local Window = SQOL.Window
+local WIDTH, SIDE, HEADER = 768, 188, Window.header
 local CONTENT, GAP = WIDTH - SIDE - 42, 14
-local GOLD, SILVER = { 1, .84, .51 }, { .82, .85, .91 }
+local GOLD, SILVER = Window.gold, Window.silver
+local Fill, Label, Height = Window.Fill, Window.Label, Window.Height
+local Icon, SetIcon, Highlight = Window.Icon, Window.SetIcon, Window.Highlight
 local unpack = unpack or table.unpack
 local popup
 local pages, controls = {}, {}
-
-local function Fill(parent, layer, r, g, b, a)
-    local texture = parent:CreateTexture(nil, layer)
-    texture:SetColorTexture(r, g, b, a or 1)
-    return texture
-end
-
-local function Surface(parent, left, top, right, bottom, r, g, b)
-    local bg = Fill(parent, "BACKGROUND", r, g, b)
-    bg:SetPoint("TOPLEFT", parent, "TOPLEFT", left, -top)
-    bg:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", -right, bottom)
-end
-
--- The sheet contains the seven categories, move, recap, close and both checkbox states.
-local function SetIcon(texture, index)
-    local u, v = index % 4 / 4, math.floor(index / 4) / 4
-    texture:SetTexCoord(u, u + .25, v, v + .25)
-end
-
-local function Icon(parent, index, size)
-    local texture = parent:CreateTexture(nil, "ARTWORK")
-    texture:SetSize(size, size)
-    texture:SetTexture(MEDIA .. "OptionsIcons")
-    SetIcon(texture, index)
-    return texture
-end
-
-local function Label(parent, text, width, font, color)
-    local label = parent:CreateFontString(nil, "ARTWORK", font or "GameFontHighlight")
-    label:SetJustifyH("LEFT")
-    if width then
-        label:SetWidth(width)
-        label:SetWordWrap(true)
-        label:SetNonSpaceWrap(true)
-    end
-    if color then label:SetTextColor(unpack(color)) end
-    label:SetText(text)
-    return label
-end
-
-local function Height(label)
-    return math.ceil(label:GetStringHeight()) + 2
-end
-
-local function Highlight(button)
-    local hover = Fill(button, "HIGHLIGHT", 1, .93, .78, .09)
-    hover:SetAllPoints(button)
-end
 
 local function Tooltip(owner, option)
     owner:HookScript("OnEnter", function(self)
@@ -334,58 +288,15 @@ local function CreateActions(frame)
     end
 
     if not SQOL.IsClassic then
-        Add(3, L["Characters Summary"], SQOL.RestedXP_Open,
+        frame.charactersButton = Add(3, L["Characters Summary"], SQOL.RestedXP_Open,
             L["Show all your characters on this account with their level, professions and rested XP. Each character is saved when you log in, and the window estimates the rest the others have built up since. Also /sqol chars."])
         frame.moveButton = Add(7, L["Move floating text"], function()
             SQOL.FloatingText_StartMoving(SQOL.OptionsPopup_Open)
         end, string.format(L["Show a bar where the floating reputation, skill and combat banter text starts. Drag it where you want the text, then click %s. Right-click the bar to put the text back above your character."], OKAY or "Okay"))
     end
-    Add(8, L["Adventure Recap"], function() SQOL.Recap_Command("") end)
+    frame.recapButton = Add(8, L["Adventure Recap"], function() SQOL.Recap_Command("") end)
 
-    local width = (WIDTH - 36 - (#actions - 1) * 12) / #actions
-    local height = 36
-    for _, button in ipairs(actions) do
-        local label = button.label
-        local textWidth = math.min(math.ceil(label:GetStringWidth()) + 4, width - 46)
-        label:SetWidth(textWidth)
-        label:SetWordWrap(true)
-        label:SetNonSpaceWrap(true)
-        button.image:SetPoint("LEFT", button, "LEFT", (width - textWidth - 26) / 2, 0)
-        label:SetPoint("LEFT", button.image, "RIGHT", 8, 0)
-        height = math.max(height, Height(label) + 14)
-    end
-    frame.footer = height + 28
-    for i, button in ipairs(actions) do
-        button:SetSize(width, height)
-        button:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 18 + (i - 1) * (width + 12), 14)
-        SQOL.DarkPanel(button, button, false, 1, true)
-        Surface(button, 1, 1, 1, 1, .17, .18, .21)
-        Highlight(button)
-    end
-end
-
-local function CreateHeader(frame)
-    local logo = frame:CreateTexture(nil, "ARTWORK")
-    logo:SetTexture(MEDIA .. "smorgsqol-icon-simple-v3-400.png")
-    logo:SetSize(46, 46)
-    logo:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -8)
-    local title = Label(frame, "SMoRG's QoL", nil, "GameFontNormalLarge", GOLD)
-    title:SetPoint("LEFT", logo, "RIGHT", 12, 0)
-    local getMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or rawget(_G, "GetAddOnMetadata")
-    local ok, version = pcall(getMetadata, ADDON_NAME, "Version")
-    if ok and type(version) == "string" then
-        local text = Label(frame, "v" .. version, nil, "GameFontHighlightSmall", SILVER)
-        text:SetPoint("LEFT", title, "RIGHT", 12, 0)
-    end
-    local close = CreateFrame("Button", nil, frame)
-    close:SetSize(30, 30)
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -16, -16)
-    SQOL.DarkPanel(close, close, false, 1, true)
-    local cross = Icon(close, 9, 22)
-    cross:SetPoint("CENTER")
-    cross:SetVertexColor(unpack(GOLD))
-    Highlight(close)
-    close:SetScript("OnClick", function() frame:Hide() end)
+    Window.Actions(frame, actions)
 end
 
 local function SavePosition(frame)
@@ -407,44 +318,22 @@ local function RestorePosition(frame)
 end
 
 local function CreatePopup()
-    local frame = CreateFrame("Frame", NAME, UIParent)
-    frame:Hide()
-    frame:SetSize(WIDTH, 600)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", SavePosition)
-    SQOL.DarkPanel(frame, frame)
-    SQOL.DarkPanel(frame, frame, true)
-    CreateHeader(frame)
+    local frame = Window.Create(NAME, WIDTH, nil, SavePosition, Layout)
     CreateActions(frame)
-    local header = Fill(frame, "BACKGROUND", .14, .15, .18)
-    header:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
-    header:SetSize(WIDTH - 4, HEADER - 2)
-    local footer = Fill(frame, "BACKGROUND", .09, .105, .13)
-    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 2, 2)
-    footer:SetSize(WIDTH - 4, frame.footer - 2)
-    Surface(frame, 2, HEADER, WIDTH - SIDE, frame.footer, .065, .08, .105)
-    Surface(frame, SIDE, HEADER, 2, frame.footer, .105, .12, .15)
-    local rule = Fill(frame, "BORDER", .53, .43, .26)
-    rule:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -HEADER)
-    rule:SetSize(WIDTH - 4, 1)
+    Window.Background(frame, SIDE)
     CreateViewport(frame)
     BuildPages(frame)
-
-    frame:RegisterEvent("UI_SCALE_CHANGED")
-    frame:RegisterEvent("DISPLAY_SIZE_CHANGED")
-    frame:SetScript("OnEvent", function(self)
-        if self:IsShown() then Layout(self) end
-    end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, NAME)
-    end
     return frame
+end
+
+-- Returning from a summary also restores the scroll offset within the category.
+function SQOL.OptionsPopup_Back()
+    local page = popup and popup.current
+    local offset = popup and popup.bar:GetValue() or 0
+    SQOL.OptionsPopup_Open()
+    if popup and page == popup.current then
+        popup.bar:SetValue(math.min(offset, popup.range))
+    end
 end
 
 function SQOL.OptionsPopup_Open()

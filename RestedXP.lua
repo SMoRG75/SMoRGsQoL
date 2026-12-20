@@ -12,9 +12,7 @@ if SQOL.IsClassic then return end
 local WINDOW_NAME = "SQOL_RestedXP"
 local ROW_HEIGHT = 30
 local MAX_ROWS = 12
-local LIST_WIDTH = 760
 local PADDING = 20
-local LIST_TOP = 92
 -- Rest builds 5% of a level per 8 hours in an inn or city, a quarter of that
 -- elsewhere while logged out, and stops at one and a half levels.
 local REST_PER_SECOND = 0.05 / (8 * 3600)
@@ -268,12 +266,28 @@ end
 ------------------------------------------------------------
 -- Window
 ------------------------------------------------------------
-local function text(parent, template, x, width, justify)
-    local label = parent:CreateFontString(nil, "OVERLAY", template)
-    label:SetPoint("LEFT", parent, "LEFT", x, 0)
-    label:SetWidth(width)
-    label:SetJustifyH(justify or "LEFT")
-    label:SetWordWrap(false)
+local Window = SQOL.Window
+-- Headers and rows share the same column boundaries, including translated labels.
+local restedColumn = { key = "maxText", title = L["Rested"], width = 150, align = "CENTER" }
+local columns = {
+    { key = "name", title = L["Character"], width = 158 },
+    { key = "level", title = L["Level"], width = 54, align = "CENTER" },
+    { key = "professions", title = L["Professions"], width = 130 },
+    { key = "gold", title = L["Gold"], width = 110, align = "RIGHT" },
+    restedColumn,
+    { key = "status", width = 108 },
+    { key = "seen", title = L["Last seen"], width = 84, align = "RIGHT" },
+}
+local LIST_WIDTH = 8
+for _, column in ipairs(columns) do
+    column.x = LIST_WIDTH
+    LIST_WIDTH = LIST_WIDTH + column.width + 10
+end
+
+local function cell(parent, column, template, title)
+    local label = Window.Label(parent, title or "", column.width, template, title and Window.gold)
+    label:SetPoint("LEFT", parent, "LEFT", column.x, 0)
+    label:SetJustifyH(column.align or "LEFT")
     return label
 end
 
@@ -332,19 +346,19 @@ local function showRowTooltip(row)
     GameTooltip:Show()
 end
 
-local function createRow(parent, index)
+local function createRow(parent)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(LIST_WIDTH, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", parent, "TOPLEFT", PADDING, -LIST_TOP - (index - 1) * ROW_HEIGHT)
     row:RegisterForClicks("RightButtonUp")
     row.background = row:CreateTexture(nil, "BACKGROUND")
     row.background:SetAllPoints()
-    row.name = text(row, "GameFontNormal", 8, 140)
-    row.level = text(row, "GameFontHighlight", 150, 40, "CENTER")
-    row.professions = text(row, "GameFontHighlightSmall", 200, 140)
+    for _, column in ipairs(columns) do
+        local font = column.key == "name" and "GameFontNormal" or "GameFontHighlightSmall"
+        row[column.key] = cell(row, column, font)
+    end
     row.bar = CreateFrame("StatusBar", nil, row)
-    row.bar:SetPoint("LEFT", row, "LEFT", 455, 0)
-    row.bar:SetSize(150, 16)
+    row.bar:SetPoint("LEFT", row, "LEFT", restedColumn.x, 0)
+    row.bar:SetSize(restedColumn.width, 16)
     row.bar:SetStatusBarTexture("Interface\\TargetingFrame\\UI-StatusBar")
     row.bar:SetStatusBarColor(0.25, 0.5, 1)
     row.bar:SetMinMaxValues(0, REST_CAP * 100)
@@ -353,10 +367,6 @@ local function createRow(parent, index)
     barBackground:SetColorTexture(0, 0, 0, 0.5)
     row.barText = row.bar:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.barText:SetPoint("CENTER", row.bar, "CENTER", 0, 0)
-    row.gold = text(row, "GameFontHighlightSmall", 345, 95, "RIGHT")
-    row.maxText = text(row, "GameFontDisable", 455, 150, "CENTER")
-    row.status = text(row, "GameFontHighlightSmall", 615, 80)
-    row.seen = text(row, "GameFontHighlightSmall", 697, 62, "RIGHT")
     row:SetScript("OnEnter", showRowTooltip)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
     row:SetScript("OnClick", function(self)
@@ -380,7 +390,7 @@ local function fillRow(row, item, now, index)
     row.professions:SetText(professionsText(entry.professions))
     row.gold:SetText(usable(entry.money) and moneyText(entry.money) or "|cff808080—|r")
     if item.key == playerKey then
-        row.background:SetColorTexture(0.28, 0.60, 0.43, 0.22)
+        row.background:SetColorTexture(1, .77, .35, .11)
     else
         row.background:SetColorTexture(1, 1, 1, index % 2 == 0 and 0.04 or 0)
     end
@@ -419,7 +429,6 @@ refresh = function()
     local list = sortedCharacters(now)
     local visible = math.max(1, math.min(#list, MAX_ROWS))
     offset = math.max(0, math.min(offset, #list - visible))
-    window:SetHeight(LIST_TOP + visible * ROW_HEIGHT + 46)
     -- Gold can't move between factions, so total it per faction.
     local totals, parts = {}, {}
     for _, item in ipairs(list) do
@@ -438,78 +447,76 @@ refresh = function()
     if #parts == 0 then parts[1] = moneyText(0) end
     window.total:SetText(string.format(L["Total: %s"], table.concat(parts, "    ")))
     window.total:SetShown(#list > 0)
+    local y = window.listTop
     for i = 1, MAX_ROWS do
         local item = list[i + offset]
         if item and i <= visible then
-            window.rows[i] = window.rows[i] or createRow(window, i)
-            fillRow(window.rows[i], item, now, i + offset)
+            local row = window.rows[i] or createRow(window)
+            window.rows[i] = row
+            fillRow(row, item, now, i + offset)
+            local height = ROW_HEIGHT
+            for _, column in ipairs(columns) do
+                local label = row[column.key]
+                if label:IsShown() then height = math.max(height, Window.Height(label) + 8) end
+            end
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", window, "TOPLEFT", PADDING, -y)
+            row:SetHeight(height)
+            y = y + height
         elseif window.rows[i] then
             window.rows[i].item = nil
             window.rows[i]:Hide()
         end
     end
+    if #list == 0 then y = y + math.max(ROW_HEIGHT, Window.Height(window.empty) + 16) end
+    window:SetHeight(y + window.footer + 12)
+    Window.Fit(window)
     window.empty:SetShown(#list == 0)
     window.more:SetShown(#list > MAX_ROWS)
 end
 
 local function createWindow()
-    local frame = CreateFrame("Frame", WINDOW_NAME, UIParent, "BackdropTemplate")
-    frame:Hide()
-    frame:SetWidth(LIST_WIDTH + PADDING * 2)
-    frame:SetFrameStrata("DIALOG")
-    frame:SetToplevel(true)
-    frame:SetClampedToScreen(true)
-    frame:SetMovable(true)
-    frame:EnableMouse(true)
-    frame:EnableMouseWheel(true)
-    frame:RegisterForDrag("LeftButton")
-    frame:SetBackdrop({ bgFile = "Interface\\Buttons\\WHITE8X8",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 16,
-        insets = { left = 4, right = 4, top = 4, bottom = 4 } })
-    frame:SetBackdropColor(0.025, 0.045, 0.04, 0.97)
-    frame:SetBackdropBorderColor(0.28, 0.60, 0.43, 1)
-    frame:SetScript("OnDragStart", frame.StartMoving)
-    frame:SetScript("OnDragStop", function(self)
+    local frame = Window.Create(WINDOW_NAME, LIST_WIDTH + PADDING * 2, L["Characters Summary"], function(self)
         self:StopMovingOrSizing()
         local point, _, relativePoint, x, y = self:GetPoint(1)
-        db.position = { point, relativePoint, x, y }
+        if SQOL.CanUseValue(x) and SQOL.CanUseValue(y) then
+            db.position = { point, relativePoint, x, y }
+        end
     end)
+    frame:EnableMouseWheel(true)
     frame:SetScript("OnMouseWheel", function(_, delta)
         offset = offset - delta
         refresh()
     end)
-    local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -4, -4)
-    close:SetScript("OnClick", function() frame:Hide() end)
-
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -20)
-    title:SetText(L["Characters Summary"])
-    local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 4, -44)
-    subtitle:SetWidth(LIST_WIDTH - 8)
-    subtitle:SetJustifyH("LEFT")
-    subtitle:SetText(L["Your characters on this account. Each is saved when you log in; the others' rest is estimated from when they logged out."])
-
+    local subtitle = Window.Label(frame,
+        L["Your characters on this account. Each is saved when you log in; the others' rest is estimated from when they logged out."],
+        LIST_WIDTH - 16, "GameFontHighlightSmall", Window.silver)
+    subtitle:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 8, -Window.header - 16)
+    local top = Window.header + 28 + Window.Height(subtitle)
     local header = CreateFrame("Frame", nil, frame)
-    header:SetSize(LIST_WIDTH, 16)
-    header:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -LIST_TOP + 18)
-    text(header, "GameFontNormalSmall", 8, 140):SetText(L["Character"])
-    text(header, "GameFontNormalSmall", 150, 40, "CENTER"):SetText(L["Level"])
-    text(header, "GameFontNormalSmall", 200, 140):SetText(L["Professions"])
-    text(header, "GameFontNormalSmall", 345, 95, "RIGHT"):SetText(L["Gold"])
-    text(header, "GameFontNormalSmall", 455, 150, "CENTER"):SetText(L["Rested"])
-    text(header, "GameFontNormalSmall", 697, 62, "RIGHT"):SetText(L["Last seen"])
+    local headerHeight = 0
+    for _, column in ipairs(columns) do
+        if column.title then
+            local label = cell(header, column, "GameFontNormalSmall", column.title)
+            headerHeight = math.max(headerHeight, Window.Height(label))
+        end
+    end
+    header:SetSize(LIST_WIDTH, headerHeight + 14)
+    header:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -top)
+    local rule = Window.Fill(header, "ARTWORK", .53, .43, .26)
+    rule:SetPoint("BOTTOMLEFT")
+    rule:SetSize(LIST_WIDTH, 1)
+    frame.listTop = top + headerHeight + 18
 
-    frame.empty = frame:CreateFontString(nil, "OVERLAY", "GameFontDisable")
-    frame.empty:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 8, -LIST_TOP - 8)
-    frame.empty:SetText(L["No characters saved yet."])
-    frame.more = frame:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    frame.more:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PADDING + 8, 16)
-    frame.more:SetText(L["Scroll for more characters."])
-    frame.total = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    frame.total:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -PADDING - 8, 16)
+    frame.empty = Window.Label(frame, L["No characters saved yet."], LIST_WIDTH - 16, "GameFontHighlight", Window.silver)
+    frame.empty:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 8, -frame.listTop - 8)
+    frame.more = Window.Label(frame, L["Scroll for more characters."], 280, "GameFontHighlightSmall", Window.silver)
+    frame.footer = math.max(48, Window.Height(frame.more) + 18)
+    frame.more:SetPoint("LEFT", frame, "BOTTOMLEFT", PADDING + 8, frame.footer / 2)
+    frame.total = Window.Label(frame, "", LIST_WIDTH - 310, "GameFontHighlight")
+    frame.total:SetPoint("RIGHT", frame, "BOTTOMRIGHT", -PADDING - 8, frame.footer / 2)
     frame.total:SetJustifyH("RIGHT")
+    Window.Background(frame)
     frame.rows = {}
 
     -- The estimates grow slowly; refresh twice a minute while the window is open.
@@ -520,9 +527,6 @@ local function createWindow()
             refresh()
         end
     end)
-    if type(UISpecialFrames) == "table" then
-        table.insert(UISpecialFrames, WINDOW_NAME)
-    end
     return frame
 end
 

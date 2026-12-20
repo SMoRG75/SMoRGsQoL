@@ -273,6 +273,7 @@ L["Dark damage meter"] = "어두운 피해량 측정기"
 L["Give Blizzard's damage meter a dark background and silver bars."] = "블리자드 피해량 측정기에 어두운 배경과 은색 막대를 적용합니다."
 
 -- Options window
+L["Back to settings"] = "설정으로 돌아가기"
 L["Progress"] = "진행 상황"
 L["Sounds"] = "소리"
 L["Automation"] = "자동화"

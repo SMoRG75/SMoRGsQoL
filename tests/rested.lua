@@ -15,14 +15,22 @@ local function widget()
     function w:GetPoint() return "CENTER", UIParent, "CENTER", 0, 0 end
     function w:CreateFontString() return widget() end
     function w:CreateTexture() return widget() end
-    for _, method in ipairs({ "SetPoint", "ClearAllPoints", "SetSize", "SetWidth", "SetHeight",
+    for _, method in ipairs({ "SetPoint", "ClearAllPoints", "SetWidth",
         "SetFrameStrata", "SetToplevel", "SetClampedToScreen", "SetMovable", "EnableMouse",
         "EnableMouseWheel", "RegisterForDrag", "RegisterForClicks", "StartMoving",
-        "StopMovingOrSizing", "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor",
+        "StopMovingOrSizing", "SetNonSpaceWrap", "SetTexCoord", "SetTexture", "SetFrameLevel", "SetVertexColor", "SetAlpha",
         "SetJustifyH", "SetWordWrap", "SetTextColor", "SetColorTexture", "SetAllPoints",
         "SetStatusBarTexture", "SetStatusBarColor", "SetMinMaxValues" }) do
         w[method] = function() end
     end
+    function w:SetSize(width, height) self.width, self.height = width, height end
+    function w:SetHeight(height) self.height = height end
+    function w:GetWidth() return self.width or 1280 end
+    function w:GetHeight() return self.height or 768 end
+    function w:GetFrameLevel() return 2 end
+    function w:GetStringWidth() return 100 end
+    function w:GetStringHeight() return 14 end
+    function w:SetScale(scale) self.scale = scale end
     return w
 end
 function CreateFrame(_, name, parent)
@@ -79,7 +87,7 @@ end
 local function login()
     frames = {}
     local addon = {}
-    for _, file in ipairs({ "Locales/Locales.lua", "Core.lua", "RestedXP.lua" }) do
+    for _, file in ipairs({ "Locales/Locales.lua", "Core.lua", "WindowStyle.lua", "RestedXP.lua" }) do
         assert(loadfile(file))("SMoRGsQoL", addon)
     end
     local events = frames[1]

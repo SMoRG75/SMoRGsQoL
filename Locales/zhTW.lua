@@ -273,6 +273,7 @@ L["Dark damage meter"] = "深色傷害統計"
 L["Give Blizzard's damage meter a dark background and silver bars."] = "為暴雪傷害統計加上深色背景及銀色長條。"
 
 -- Options window
+L["Back to settings"] = "返回設定"
 L["Progress"] = "進度"
 L["Sounds"] = "音效"
 L["Automation"] = "自動化"

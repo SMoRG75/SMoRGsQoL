@@ -15,12 +15,25 @@ local function widget()
         return label
     end
     function w:CreateTexture() return widget() end
-    for _, method in ipairs({ "SetPoint", "ClearAllPoints", "SetSize", "SetFrameStrata",
+    for _, method in ipairs({ "SetPoint", "ClearAllPoints", "SetFrameStrata",
         "SetToplevel", "SetClampedToScreen", "SetMovable", "EnableMouse", "RegisterForDrag",
-        "StartMoving", "StopMovingOrSizing", "SetBackdrop", "SetBackdropColor",
-        "SetBackdropBorderColor", "SetJustifyH", "SetTextColor", "SetColorTexture" }) do
+        "StartMoving", "StopMovingOrSizing", "SetNonSpaceWrap", "SetTexCoord", "SetTexture",
+        "SetFrameLevel", "SetVertexColor", "SetAlpha", "SetJustifyH", "SetTextColor", "SetColorTexture" }) do
         w[method] = function() end
     end
+    function w:SetSize(width, height) self.width, self.height = width, height end
+    function w:SetHeight(height) self.height = height end
+    function w:GetWidth() return self.width or 1280 end
+    function w:GetHeight() return self.height or 768 end
+    function w:GetFrameLevel() return 2 end
+    function w:GetStringWidth() return 100 end
+    function w:GetStringHeight() return 14 end
+    function w:SetScale(scale) self.scale = scale end
+    function w:SetShown(value) self.shown = value end
+    function w:RegisterEvent() end
+    function w:SetWidth(width) self.width = width end
+    function w:SetWordWrap() end
+    function w:SetAllPoints() end
     return w
 end
 function CreateFrame(_, name)
@@ -37,7 +50,7 @@ local secret = setmetatable({}, { __tostring = function() error("Read a secret v
 function canaccessvalue(value) return value ~= secret end
 local function loadRecap(enabled, reload)
     local addon = {}
-    for _, file in ipairs({ "Locales/Locales.lua", "Core.lua", "Reputation.lua", "SessionRecap.lua" }) do
+    for _, file in ipairs({ "Locales/Locales.lua", "Core.lua", "WindowStyle.lua", "Reputation.lua", "SessionRecap.lua" }) do
         assert(loadfile(file))("SMoRGsQoL", addon)
     end
     addon.DB = { AdventureRecap = enabled }

@@ -58,6 +58,7 @@ Reputation.lua
 SkillGains.lua
 BuffThanks.lua
 UpgradePrompt.lua
+WindowStyle.lua
 SessionRecap.lua
 RestedXP.lua
 Countdowns.lua

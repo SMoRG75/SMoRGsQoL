@@ -273,6 +273,7 @@ L["Dark damage meter"] = "Тёмный счётчик урона"
 L["Give Blizzard's damage meter a dark background and silver bars."] = "Добавляет тёмный фон и серебристые полосы в счётчик урона Blizzard."
 
 -- Options window
+L["Back to settings"] = "Назад к настройкам"
 L["Progress"] = "Прогресс"
 L["Sounds"] = "Звуки"
 L["Automation"] = "Автоматизация"

@@ -273,6 +273,7 @@ L["Dark damage meter"] = "Compteur de dégâts sombre"
 L["Give Blizzard's damage meter a dark background and silver bars."] = "Applique un fond sombre et des barres argentées au compteur de dégâts de Blizzard."
 
 -- Options window
+L["Back to settings"] = "Retour aux options"
 L["Progress"] = "Progression"
 L["Sounds"] = "Sons"
 L["Automation"] = "Automatisation"
