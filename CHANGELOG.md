@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.0.0] - 2026-12-20
+
+**Restart the game after updating.** A full restart loads the new Lua files and artwork. Your saved settings, character list and session history carry over.
+
+### Added
+
+- **Dark UI** brings 15 independent options to Retail and WoW Forever. Open `/sqol config` and select **Dark UI**. All 15 options are off by default. Choose any combination and keep your Blizzard Edit Mode layout. Changes made in combat take effect when combat ends.
+  - **Unit frames** cover the player and target, pet, party, raid, bosses and arena opponents. The new style uses square portraits, muted health colors and slim resource bars. Elite and rare targets keep Blizzard's dragons.
+  - **Bars & menus** includes action bars, cast bars, the bag bar, the micro menu and XP and reputation bars.
+  - **Tracking & icons** includes the quest tracker, Blizzard's damage meter, the minimap header and buff borders. The minimap header works with round and square maps.
+- **Raise damage numbers** starts normal and critical damage numbers higher above enemies on supported clients. Use `/sqol damageheight` to toggle it. Turn it off before removing the addon to restore your previous game settings.
+
+### Changed
+
+- The **Settings** window opens to the last category you selected. Longer labels wrap, and shortcuts stay visible while you scroll. Each client shows the settings it supports.
+- **Characters Summary** and **Adventure Recap** share the new settings window's look. **Back to settings** returns you to the same category and scroll position. Characters Summary remains available on Retail and WoW Forever.
+
+### Fixed
+
+- When the game restricts access to some tooltip data, quest progress and Smart Quest Radar can still show the objectives they can read.
+- Player stats, party levels, range indicators and minimap updates now skip restricted values. This also fixes a WoW Forever error when positioning names on unit frames.
+
 ## [1.11.2] - 2026-12-13
 
 ### Fixed

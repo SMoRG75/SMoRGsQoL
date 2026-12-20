@@ -2,22 +2,18 @@
 
 [size=5][b]SMoRG's QoL[/b][/size]
 
-[size=4][b]Fixed in 1.11.2[/b][/size]
+[size=4][b]What's new in 2.0.0[/b][/size]
+
+[i]A new look. The same familiar convenience.[/i]
+
 [list]
-[*][b]Item upgrades[/b] - clicking [b]Yes[/b] checks the item again. If you've already equipped something better or Pawn no longer recommends the item, the offer closes without changing your gear.
-[*][b]/sqol reset[/b] now restores Blizzard's information messages and the default damage text font right away.
-[*][b]Smart Quest Radar[/b] now checks surnames on WoW Forever and realm names in cross-realm groups so you see your own progress when another player shares your name.
-[*][b]Thank players who buff you[/b] - if you're in combat or inside an instance when you next press a key, the addon discards any pending thanks.
-[*][b]Characters Summary[/b] now shows your second primary profession even when the first slot is empty.
+[*][b]Dark UI[/b] brings 15 independent options to Retail and WoW Forever. Choose the frames, bars and icons you want to change. All 15 are off by default. Your Edit Mode layout stays in place.
+[*][b]/sqol config[/b] groups settings by category, remembers your last selection and keeps shortcuts visible as you scroll.
+[*][b]Adventure Recap[/b] and [b]Characters Summary[/b] share the new design. Use [b]Back to settings[/b] to return to the same category and scroll position.
+[*]Quest progress and Smart Quest Radar keep showing readable objectives when the game restricts access to part of a tooltip.
 [/list]
 
-[size=4][b]What's new in 1.11[/b][/size]
-[list]
-[*][b]Characters Summary[/b] - the [b]Characters Summary[/b] button in the options window or [b]/sqol chars[/b] lists every character on the account: faction, level, the two primary professions, gold (with the Alliance and Horde totals), rested XP and when it is full. Each character is saved when you log in; the others' rest is estimated since they logged out. Retail and WoW Forever only.
-[*][b]Fixed in 1.11.1:[/b] on WoW Forever, Smart Quest Radar shows your own progress in a group again, and the Characters Summary shows your surname even when the game hides it.
-[/list]
-1.11 adds a new file, so [b]restart the game[/b] when updating from 1.10 or earlier (a /reload is not enough).
-
+[b]Restart the game after updating[/b] to load the new files and artwork. Your saved settings carry over.
 
 [b]Hear your quest progress:[/b] [i]"Work, work."[/i] when you finish an objective, [i]"Work complete."[/i] when the quest is done. Prefer the Alliance? Switch to the Human worker ([i]"More work?"[/i] / [i]"Job's done!"[/i]).
 
@@ -61,6 +57,14 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 [*][b]Thank players who buff you[/b] - an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player (WoW Forever only).
 [/list]
 
+[b]Dark UI (Retail and WoW Forever)[/b]
+[list]
+[*][b]Unit frames[/b] for player and target, pet, party, raid, bosses and arena opponents. Square portraits, muted health colors and slim resource bars.
+[*][b]Bars and menus[/b] for action bars, cast bars, bags, the micro menu and XP and reputation bars.
+[*][b]Tracking and icons[/b] for the quest tracker, Blizzard's damage meter, the minimap header and buff borders.
+[/list]
+Open [b]/sqol config[/b] and select [b]Dark UI[/b]. These options style Blizzard's own frames. Changes made in combat take effect when combat ends.
+
 [b]Interface[/b]
 [list]
 [*][b]Target in unit tooltips[/b] - who the unit is targeting, with a red "You" when it is you.
@@ -69,6 +73,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 [*][b]Range icon and distance[/b] to your target on its nameplate.
 [*][b]Square minimap[/b] with a thin black border; addon minimap buttons follow the square edge.
 [*][b]Hide completed achievements[/b] by default.
+[*][b]Raise damage numbers[/b] with [b]/sqol damageheight[/b] on supported clients. Turn it off before removing the addon to restore the previous heights.
 [*][b]Custom damage text font[/b] and [b]cursor shake highlight[/b].
 [/list]
 
@@ -89,8 +94,6 @@ Open the options window from:
 [/list]
 
 [b]Esc -> Options -> AddOns -> SMoRG's QoL[/b] has a button that opens the same window, and every option has a chat command. Type [b]/sqol help[/b] for the full list.
-
-[img]https://raw.githubusercontent.com/SMoRG75/SMoRGsQoL/master/output/gallery/02-options-window.png[/img]
 
 
 [size=4][b]Translations[/b][/size]

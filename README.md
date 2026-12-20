@@ -4,13 +4,15 @@
 
 On top of the quest sounds come a bunch of small quality-of-life tweaks, each one **individually toggleable**. Works in Retail, WoW Forever, Classic Era, Anniversary and Mists of Pandaria Classic.
 
-## What's new in 1.11
+## What's new in 2.0.0
 
-- **1.11.2** fixes outdated gear offers, resetting UI settings, players with matching names in Smart Quest Radar, pending buff thanks and missing professions in Characters Summary.
-- 💤 **Characters Summary** — the **Characters Summary** button in the options window or `/sqol chars` lists every character on the account: faction, level, the two primary professions, gold (with the Alliance and Horde totals), rested XP and when it is full. Each character is saved when you log in. Retail and WoW Forever.
-- 📡 Fixed in 1.11.1: on WoW Forever, Smart Quest Radar shows your own progress in a group again, and the Characters Summary shows your surname even when the game hides it.
+**A new look. The same familiar convenience.**
 
-1.11 adds a new file, so **restart the game** when updating from 1.10 or earlier. See the [changelog](CHANGELOG.md) for the full release history.
+Open `/sqol config` to browse settings by category. The window remembers your last category. Open **Adventure Recap** or **Characters Summary**, then choose **Back to settings** to return to the same spot.
+
+On **Retail and WoW Forever**, the new **Dark UI** category gives you 15 independent choices. Try dark unit frames with square portraits, add rounded buff borders or change just the minimap header. All 15 are off by default. Blizzard's Edit Mode still controls placement.
+
+**Restart the game after updating** to load the new files and artwork. Your saved settings carry over. See the [changelog](CHANGELOG.md) for all changes.
 
 ## Features
 
@@ -61,7 +63,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
   - `/sqol darkmicro` — dark micro menu buttons with the original icons and notifications.
   - `/sqol darkquests` — a translucent objective tracker with warm headings and colored quest titles. Blizzard controls the quest list, grouping and buttons.
   - `/sqol darkmeter` — dark panels and silver rows on Blizzard's built-in damage meter. Enable the meter in the game settings to see it.
-  - The skins use Blizzard's frames. Disable any other addon module replacing the same frames before testing. Restart the game after installing the new files.
+  - The skins use Blizzard's frames. Disable any other addon module replacing the same frames before testing.
 
 **Interface**
 - 🎯 **Target in unit tooltips** — who the unit is targeting, with a red `You` when it is you.
@@ -81,7 +83,7 @@ The quest sounds and most features work everywhere. A few need Retail-only parts
 
 Choose a category on the left. The window remembers its position and the last category you selected, even after a reload or a change of language. Only categories and options supported by your client appear. If a page needs more room, use the mouse wheel or drag the scrollbar. The shortcuts at the bottom stay visible.
 
-On Retail and WoW Forever, the shortcuts open **Characters Summary**, **Move floating text** and **Adventure Recap**. Classic clients offer **Adventure Recap**. In either summary, choose **Back to settings** to return to the same category and scroll position. Escape or the close button closes the window. Restart the game once after updating to load the shared window code and icons.
+On Retail and WoW Forever, the shortcuts open **Characters Summary**, **Move floating text** and **Adventure Recap**. Classic clients offer **Adventure Recap**. In either summary, choose **Back to settings** to return to the same category and scroll position. Escape or the close button closes the window.
 
 Open the options window from:
 - 🧩 a **LibDataBroker display** such as Bazooka or Titan Panel,
