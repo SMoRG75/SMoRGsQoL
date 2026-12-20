@@ -12,7 +12,7 @@ Open `/sqol config` to browse settings by category. The window remembers your la
 
 On **Retail and WoW Forever**, the new **Dark UI** category gives you 15 independent choices. Try dark unit frames with square portraits, add rounded buff borders or change just the minimap header. All 15 are off by default. Blizzard's Edit Mode still controls placement.
 
-**Restart the game after updating** to load the new files and artwork. Your saved settings carry over. See the [changelog](CHANGELOG.md) for all changes.
+**Restart the game after updating** to load the new files and artwork. Your saved settings carry over. See the [changelog](https://github.com/SMoRG75/SMoRGsQoL/releases/tag/v2.0.0) for all changes.
 
 ## Features
 
