@@ -41,7 +41,9 @@ On **Retail and WoW Forever**, the new **Dark UI** category gives you 15 indepen
 **Group**
 - ⏱️ **Ready check countdown** and ⏳ **LFG queue pop countdown**.
 - 👥 **Party member levels** on the party frames.
-- 🙏 **Thank players who buff you** — an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player. WoW Forever.
+- 🙏 **Thank players who buff you** — in WoW Forever, use `/sqol thank` to thank other players for new or refreshed buffs in the open world, outside combat. A refresh counts when the same buff gains a later expiration time and the game identifies the caster. Buffs of any duration qualify.
+  - Your next key press sends one emote ("thx for the buff, Name!"). Pending thanks expire after 60 seconds. Each player can have one pending thanks and a five-minute cooldown starts when the chat call succeeds.
+  - Use `/sqol dbg` to see why a buff was skipped or a message was dropped. Run it again to turn debugging off.
 
 **Dark UI**
 - Find all fifteen independent options under **Dark UI** in `/sqol config` on Retail and WoW Forever. All are off by default. Changes made in combat wait until combat ends.

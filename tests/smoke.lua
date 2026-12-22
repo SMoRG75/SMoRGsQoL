@@ -1724,6 +1724,103 @@ SlashCmdList.SQOL('thank')
 now = now + 301
 buffed('party1')
 assert(not sqol.DB.ThankBuffs and #emotes == 4, 'Turning buff thanks off stops them')
+do
+    local originalDebug, originalAuras = sqol.DB.DebugTrack, C_UnitAuras
+    local aura = { name = 'Test buff', auraInstanceID = 12, expirationTime = now + 30,
+        isHelpful = true, sourceUnit = 'party1' }
+    C_UnitAuras = {
+        GetAuraDataByIndex = function(unit, index, filter)
+            if unit == 'player' and index == 1 and filter == 'HELPFUL' then return aura end
+        end,
+        GetAuraDataByAuraInstanceID = function(unit, id)
+            if unit == 'player' and id == 12 then return aura end
+        end,
+    }
+    local function update(expires)
+        aura.expirationTime = expires
+        fire('UNIT_AURA', 'player', { updatedAuraInstanceIDs = { 12 } })
+    end
+    local function logged(reason)
+        return messages[#messages]:find(reason, 1, true)
+    end
+    sqol.DB.DebugTrack = true
+    SlashCmdList.SQOL('thank')
+    assert(not thanksKeys.shown, 'Enabling only records existing buffs')
+    aura.applications = 2
+    update(now + 30)
+    assert(not thanksKeys.shown and logged('Not extended'), 'A stack change is not a refresh')
+    update(now + 3600)
+    assert(thanksKeys.shown and logged('Waiting for a key press'), 'A longer expiration queues a thanks')
+    buffed('party1', nil, nil, true)
+    assert(logged('Already queued'), 'Two buffs from one player share one queue entry')
+    now = now + 45
+    pressKey()
+    assert(#emotes == 5 and not thanksKeys.shown)
+    now = now + 299
+    buffed('party1')
+    assert(#emotes == 5 and logged('Already thanked'), 'Cooldown starts on send')
+    now = now + 1
+    buffed('party1', nil, nil, true)
+    now = now + 61
+    buffed('party1')
+    assert(#emotes == 6 and not thanksKeys.shown, 'Expired entries do not block a fresh thanks')
+
+    now = now + 301
+    fire('UNIT_AURA', 'player', { removedAuraInstanceIDs = { 12 } })
+    update(now + 4000)
+    assert(not thanksKeys.shown and logged('No previous expiration'), 'Removed IDs lose their baseline')
+    canaccessvalue = function(value) return value ~= 'protected' end
+    update('protected')
+    assert(not thanksKeys.shown and logged('No readable expiration'))
+    canaccessvalue = nil
+    update(now + 4500)
+    assert(not thanksKeys.shown, 'An unreadable update invalidates the old expiration')
+    aura.expirationTime = now + 15
+    fire('UNIT_AURA', 'player', { isFullUpdate = true, addedAuras = { aura } })
+    assert(not thanksKeys.shown, 'A full update only replaces the baseline')
+    aura.sourceUnit = nil
+    update(now + 20)
+    assert(not thanksKeys.shown and logged('no caster unit'), 'Never reuse the previous caster')
+    aura.sourceUnit = 'nameplate2'
+    update(now + 30)
+    pressKey()
+    assert(emotes[7] == 'EMOTE: thx for the buff, Druid!', 'A short refresh thanks the current caster')
+    now = now + 301
+    aura.sourceUnit = 'player'
+    aura.expirationTime = now + 10
+    fire('UNIT_AURA', 'player', { addedAuras = { aura } })
+    assert(not thanksKeys.shown)
+    aura.sourceUnit = 'party1'
+    update(now + 30)
+    assert(thanksKeys.shown, 'A new aura records a baseline even when the first caster was you')
+    C_ChatInfo = { SendChatMessage = function() error('test rejection') end }
+    pressKey()
+    assert(logged('Emote failed'))
+    C_ChatInfo.SendChatMessage = function() return false end
+    buffed('party1')
+    assert(logged('Emote failed'))
+    C_ChatInfo.InChatMessagingLockdown = function() return true end
+    buffed('party1')
+    assert(logged('Chat is locked down'))
+    C_ChatInfo = nil
+    buffed('party1')
+    assert(#emotes == 8, 'Failed and blocked attempts leave the player eligible')
+
+    now = now + 301
+    inCombat = true
+    update(now + 30)
+    inCombat = false
+    assert(not thanksKeys.shown and logged('in combat'))
+    fire('PLAYER_REGEN_ENABLED')
+    update(now + 30)
+    assert(not thanksKeys.shown and logged('Not extended'), 'Leaving combat records a fresh baseline')
+    update(now + 60)
+    assert(thanksKeys.shown)
+    SlashCmdList.SQOL('thank')
+    pressKey()
+    assert(#emotes == 8 and not thanksKeys.shown, 'Disabling clears pending refreshes')
+    sqol.DB.DebugTrack, C_UnitAuras = originalDebug, originalAuras
+end
 SendChatMessage = nil
 sqol.IsForever = false
 GetTime = realTime

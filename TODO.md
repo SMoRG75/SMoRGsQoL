@@ -1,5 +1,10 @@
 # TODO
 
+## Tak for buffs i WoW Forever
+
+- [x] `tests/smoke.lua` simulerer nye og fornyede buffs, uændret udløbstid, ukendt afsender, beskyttede værdier, dubletter, udløbne beskeder, afvist chat og fem minutters ventetid fra afsendelsen.
+- [x] WoW Forever — brugeren har bekræftet, at funktionen til at takke for buffs virker korrekt i spillet.
+
 ## Dark UI og indstillinger — én opgave pr. chat
 
 Vælg ét nummer i en ny chat. Brug billederne som reference for det nuværende udseende. Opdatér det valgte punkt med resultatet og eventuelle åbne klientprøver. Gem indstillingsvinduet til sidst, så det også dækker ændringerne fra punkt 1–9.
