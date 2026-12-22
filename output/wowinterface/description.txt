@@ -2,7 +2,11 @@
 
 [size=5][b]SMoRG's QoL[/b][/size]
 
-[size=4][b]What's new in 2.0.0[/b][/size]
+[size=4][b]What's new in 2.0.1[/b][/size]
+
+In [b]WoW Forever[/b], [b]/sqol thank[/b] now recognizes refreshed buffs. Multiple buffs from the same player queue one thank-you, and the five-minute cooldown starts only after a successful chat call.
+
+[size=4][b]New in 2.0.0[/b][/size]
 
 [i]A new look. The same familiar convenience.[/i]
 
@@ -54,7 +58,7 @@ On top of the quest sounds come a bunch of small quality-of-life tweaks, each on
 [list]
 [*][b]Ready check countdown[/b] and [b]queue pop countdown[/b].
 [*][b]Party member levels[/b] on the party frames.
-[*][b]Thank players who buff you[/b] - an emote line ("thx for the buff, Name!") in the open world, at most once every 5 minutes per player (WoW Forever only).
+[*][b]Thank players who buff you[/b] - in WoW Forever, your next key press thanks another player for a new or refreshed buff in the open world outside combat. Pending thanks expire after 60 seconds.
 [/list]
 
 [b]Dark UI (Retail and WoW Forever)[/b]

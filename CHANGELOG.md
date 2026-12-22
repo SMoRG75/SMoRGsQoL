@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.0.1] - 2026-12-22
+
+### Fixed
+
+- **Thank players who buff you** in WoW Forever now recognizes a refreshed buff when its expiration time increases and the game identifies the caster.
+- Multiple buffs from the same player queue just one thank-you. The five-minute cooldown starts when the chat call succeeds. An expired or blocked message leaves you free to thank that player for the next buff.
+
+### Changed
+
+- `/sqol dbg` now explains why a buff was skipped or a queued thank-you was dropped.
+
 ## [2.0.0] - 2026-12-20
 
 **Restart the game after updating.** A full restart loads the new Lua files and artwork. Your saved settings, character list and session history carry over.

@@ -4,7 +4,11 @@
 
 On top of the quest sounds come a bunch of small quality-of-life tweaks, each one **individually toggleable**. Works in Retail, WoW Forever, Classic Era, Anniversary and Mists of Pandaria Classic.
 
-## What's new in 2.0.0
+## What's new in 2.0.1
+
+In **WoW Forever**, `/sqol thank` now recognizes refreshed buffs. Multiple buffs from the same player queue one thank-you, and the five-minute cooldown starts only after a successful chat call. See the [release notes](https://github.com/SMoRG75/SMoRGsQoL/releases/tag/v2.0.1).
+
+## New in 2.0.0
 
 **A new look. The same familiar convenience.**
 

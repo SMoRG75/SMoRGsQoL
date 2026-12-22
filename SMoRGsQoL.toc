@@ -12,7 +12,7 @@
 ## Notes-zhCN: 通过语音了解任务进度，追踪任务目标，在冒险回顾中查看本次游戏记录。输入 /sqol config 选择功能。正式服和 WoW Forever 还提供 15 项可独立开启的深色界面设置。
 ## Notes-zhTW: 透過語音掌握任務進度、追蹤任務目標，並在冒險回顧中查看本次遊戲紀錄。輸入 /sqol config 選擇功能。正式版和 WoW Forever 另提供 15 項可獨立啟用的深色介面設定。
 ## Author: SMoRG75
-## Version: 2.0.0
+## Version: 2.0.1
 ## IconTexture: Interface\AddOns\SMoRGsQoL\Media\smorgsqol-icon-simple-v3-400.png
 ## SavedVariables: SQOL_DB, SQOL_AltsDB
 ## SavedVariablesPerCharacter: SQOL_RecapDB, SQOL_CharacterDB
